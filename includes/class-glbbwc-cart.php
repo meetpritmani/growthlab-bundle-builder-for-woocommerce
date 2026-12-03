@@ -420,14 +420,21 @@ class GLBBWC_Cart {
 	}
 
 	/**
-	 * Load the small block-Cart helper on a cart page built with the Cart block.
+	 * Load the cart styles, plus the block-Cart helper on a page built with the Cart block.
 	 *
 	 * @since 1.3.0
 	 *
 	 * @return void
 	 */
 	public function enqueue_block_cart_script() {
-		if ( ! function_exists( 'is_cart' ) || ! is_cart() || ! has_block( 'woocommerce/cart', wc_get_page_id( 'cart' ) ) ) {
+		if ( ! function_exists( 'is_cart' ) || ! is_cart() ) {
+			return;
+		}
+
+		// Styles the bundle grouping and Edit link in both the classic and block cart.
+		wp_enqueue_style( 'glbbwc-bundle-builder' );
+
+		if ( ! has_block( 'woocommerce/cart', get_queried_object_id() ) ) {
 			return;
 		}
 
@@ -447,8 +454,6 @@ class GLBBWC_Cart {
 				'editQuery' => self::EDIT_QUERY_ARG,
 			)
 		);
-
-		wp_enqueue_style( 'glbbwc-bundle-builder' );
 	}
 
 	/**

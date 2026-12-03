@@ -21,7 +21,6 @@
 	var blockEditor = wp.blockEditor;
 	var ServerSideRender = wp.serverSideRender;
 	var data = window.glbbwcBlockData || { bundles: [], newUrl: '' };
-	var textDomain = 'growthlab-bundle-builder-for-woocommerce';
 
 	/**
 	 * Options for the bundle dropdown.
@@ -29,7 +28,7 @@
 	 * @return {Array} SelectControl options.
 	 */
 	function bundleOptions() {
-		return [ { label: __( '— Select a bundle —', textDomain ), value: '0' } ].concat(
+		return [ { label: __( '— Select a bundle —', 'growthlab-bundle-builder-for-woocommerce' ), value: '0' } ].concat(
 			( data.bundles || [] ).map( function ( bundle ) {
 				return { label: bundle.title, value: String( bundle.id ) };
 			} )
@@ -44,7 +43,7 @@
 	 */
 	function bundleSelect( props ) {
 		return el( components.SelectControl, {
-			label: __( 'Bundle', textDomain ),
+			label: __( 'Bundle', 'growthlab-bundle-builder-for-woocommerce' ),
 			value: String( props.attributes.bundleId || 0 ),
 			options: bundleOptions(),
 			onChange: function ( value ) {
@@ -66,7 +65,7 @@
 				null,
 				el(
 					components.PanelBody,
-					{ title: __( 'Bundle settings', textDomain ), initialOpen: true },
+					{ title: __( 'Bundle settings', 'growthlab-bundle-builder-for-woocommerce' ), initialOpen: true },
 					bundleSelect( props )
 				)
 			);
@@ -76,15 +75,15 @@
 					components.Placeholder,
 					{
 						icon: 'products',
-						label: __( 'GrowthLab Bundle', textDomain ),
+						label: __( 'GrowthLab Bundle', 'growthlab-bundle-builder-for-woocommerce' ),
 						instructions: hasBundles
-							? __( 'Choose which bundle picker to show.', textDomain )
-							: __( 'No published bundles yet. Create one under WooCommerce → Bundles.', textDomain )
+							? __( 'Choose which bundle picker to show.', 'growthlab-bundle-builder-for-woocommerce' )
+							: __( 'No published bundles yet. Create one under WooCommerce → Bundles.', 'growthlab-bundle-builder-for-woocommerce' )
 					},
 					hasBundles
 						? bundleSelect( props )
 						: data.newUrl
-							? el( components.Button, { variant: 'secondary', href: data.newUrl }, __( 'Create a bundle', textDomain ) )
+							? el( components.Button, { variant: 'secondary', href: data.newUrl }, __( 'Create a bundle', 'growthlab-bundle-builder-for-woocommerce' ) )
 							: null
 				);
 			} else {

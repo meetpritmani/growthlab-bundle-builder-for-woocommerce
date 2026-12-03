@@ -287,9 +287,9 @@ class GLBBWC_Frontend {
 					/* translators: %s: option name such as "Large". */
 					'optionOut'       => __( '%s (out of stock)', 'growthlab-bundle-builder-for-woocommerce' ),
 					'unavailable'     => __( 'This combination is unavailable.', 'growthlab-bundle-builder-for-woocommerce' ),
-					/* translators: 1: product name, 2: chosen options. */
+					/* translators: 1: product name, 2: chosen options such as "M / Red". */
 					'withOptions'     => __( '%1$s (%2$s)', 'growthlab-bundle-builder-for-woocommerce' ),
-					/* translators: 1: item name, 2: quantity. */
+					/* translators: 1: product label, 2: quantity. */
 					'times'           => __( '%1$s × %2$d', 'growthlab-bundle-builder-for-woocommerce' ),
 					/* translators: %s: item name. */
 					'added'           => __( '%s added to your bundle.', 'growthlab-bundle-builder-for-woocommerce' ),
@@ -872,7 +872,7 @@ class GLBBWC_Frontend {
 
 					<ul class="glbbwc-bundle__grid">
 						<?php foreach ( $slot['products'] as $product ) : ?>
-							<?php $this->render_tile( $product, $slot_uid, $slot ); ?>
+							<?php $this->render_tile( $product, $slot_uid ); ?>
 						<?php endforeach; ?>
 					</ul>
 				</section>
@@ -976,11 +976,10 @@ class GLBBWC_Frontend {
 	 *
 	 * @param WC_Product $product  Product.
 	 * @param string     $slot_uid Unique ID prefix for the slot.
-	 * @param array      $slot     Slot.
 	 *
 	 * @return void
 	 */
-	protected function render_tile( WC_Product $product, $slot_uid, array $slot ) {
+	protected function render_tile( WC_Product $product, $slot_uid ) {
 		$is_variable = $product->is_type( 'variable' );
 		$tile_uid    = $slot_uid . '-p' . $product->get_id();
 		?>

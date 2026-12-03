@@ -1,0 +1,1119 @@
+# Copyright (C) 2026 meetpritmani
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: GrowthLab Bundle Builder for WooCommerce 1.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/growthlab-bundle-builder-for-woocommerce/\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-03T07:50:41+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: growthlab-bundle-builder-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+#: growthlab-bundle-builder-for-woocommerce.php
+msgid "GrowthLab Bundle Builder for WooCommerce"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: growthlab-bundle-builder-for-woocommerce.php
+msgid "https://github.com/meetpritmani/growthlab-bundle-builder-for-woocommerce"
+msgstr ""
+
+#. Description of the plugin
+#: growthlab-bundle-builder-for-woocommerce.php
+msgid "Create \"build your own bundle\" offers with multi-category slots, variable products and flexible pricing, curated \"frequently bundled with\" recommendations, and automatic BOGO / tiered cart discounts."
+msgstr ""
+
+#. Author of the plugin
+#: growthlab-bundle-builder-for-woocommerce.php
+msgid "meetpritmani"
+msgstr ""
+
+#. Author URI of the plugin
+#: growthlab-bundle-builder-for-woocommerce.php
+msgid "https://github.com/meetpritmani"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:79
+msgid "Orders and Revenue count processing and completed orders. Revenue is the bundle line total excluding tax, after coupons; refunds are not subtracted."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:129
+msgid "One or more bundle slots have no category selected. They will be discarded — continue?"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:130
+msgid "Bundle gallery images"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:131
+msgid "Add to gallery"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:132
+#: includes/class-glbbwc-admin.php:322
+msgid "Remove image"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:146
+msgid "Bundle Settings"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:155
+msgid "Shop Listing"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:164
+msgid "Display Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:206
+msgid "Catalog visibility"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:210
+msgid "List this bundle in the shop, category archives and search results"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:212
+msgid "Customers who click the bundle in the shop are taken to this bundle's page to choose their items. Leave unticked to keep the bundle reachable only by its own link or shortcode."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:216
+msgid "Shop categories"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:219
+#: includes/class-glbbwc-admin.php:403
+msgid "No product categories found. Create a product category first."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:237
+msgid "Which categories the finished bundle is filed under. This is separate from the slot categories above — those decide what goes inside the bundle, these decide where the bundle itself appears."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:242
+msgid "Gallery images"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:255
+msgid "Add gallery images"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:259
+msgid "Shown on the bundle page alongside the featured image. The featured image is set in the Bundle image box."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:264
+msgid "Availability cap"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:276
+msgid "Optional. Availability is worked out automatically from the stock of the products a customer can pick, so you do not need to set a number here. Fill this in only to sell fewer bundles than that stock would allow."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:280
+msgid "Currently available:"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:283
+msgid "Unlimited — no picked product tracks stock."
+msgstr ""
+
+#. translators: %d: number of bundles that can be built.
+#: includes/class-glbbwc-admin.php:288
+#, php-format
+msgid "%d bundle can be built from current stock."
+msgid_plural "%d bundles can be built from current stock."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-admin.php:400
+msgid "Category slots"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:413
+msgid "+ Add slot"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:418
+msgid "Each slot is a group the customer picks from — for example 2 items from Tops plus 1 item from Bottoms. Set the same minimum and maximum for an exact count, a minimum of 0 to make a slot optional, and allow repeats to let the same product be picked more than once. Simple and variable products can be picked; shoppers choose the variation in the picker. Child categories are included automatically, and a category can only be used by one slot."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:439
+msgid "Pricing"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:442
+msgid "Pricing mode"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:451
+#: includes/class-glbbwc-frontend.php:903
+msgid "Bundle price"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:454
+msgid "One price for the whole bundle, whatever is picked — for example any 3 for 999."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:458
+#: includes/class-glbbwc-discount-rules.php:643
+msgid "Percentage off"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:461
+msgid "Taken off the total of the items the customer picks."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:465
+msgid "Amount off"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:468
+msgid "Taken off the total of the items the customer picks. The bundle never costs less than zero."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:472
+msgid "The customer pays the normal price of each item they pick, with no bundle discount."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:476
+msgid "Bundles are never included in the automatic BOGO / tiered discount rules, so the two never stack. Coupons the customer enters still apply to the bundle price."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:482
+#: includes/class-glbbwc-admin.php:858
+#: includes/class-glbbwc-discount-rules.php:554
+#: includes/class-glbbwc-discount-rules.php:650
+msgid "Status"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:486
+msgid "Active — customers can build and buy this bundle"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:517
+#: includes/class-glbbwc-admin.php:852
+msgid "Categories"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:537
+msgid "Minimum picks"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:550
+msgid "Maximum picks"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:564
+msgid "Allow the same product more than once"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:569
+#: includes/class-glbbwc-frontend.php:274
+msgid "Remove"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:586
+msgid "Save the bundle to get its shortcode and permalink."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:594
+#: includes/class-glbbwc-admin.php:859
+msgid "Shortcode"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:596
+msgid "Paste into any page or post to render the picker."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:598
+msgid "Bundle page"
+msgstr ""
+
+#. translators: %d: linked product ID.
+#: includes/class-glbbwc-admin.php:607
+#, php-format
+msgid "Linked cart product: #%d (listed in the catalog)."
+msgstr ""
+
+#. translators: %d: linked product ID.
+#: includes/class-glbbwc-admin.php:613
+#, php-format
+msgid "Linked cart product: #%d (hidden from the catalog)."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:853
+msgid "Items"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:854
+msgid "Price"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:855
+msgid "Available"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:856
+msgid "Orders"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:857
+msgid "Revenue"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:949
+msgid "Unlimited"
+msgstr ""
+
+#. translators: %d: number of bundles buildable from current stock.
+#: includes/class-glbbwc-admin.php:959
+#, php-format
+msgid "%d bundle"
+msgid_plural "%d bundles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-admin.php:962
+#: includes/class-glbbwc-frontend.php:178
+#: includes/class-glbbwc-frontend.php:283
+msgid "Out of stock"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:973
+#: includes/class-glbbwc-discount-rules.php:584
+msgid "Active"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:973
+#: includes/class-glbbwc-discount-rules.php:584
+msgid "Inactive"
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:993
+#: includes/class-glbbwc-admin.php:994
+msgid "Bundle updated."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:995
+msgid "Bundle published."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:996
+msgid "Bundle saved."
+msgstr ""
+
+#: includes/class-glbbwc-admin.php:997
+msgid "Bundle submitted."
+msgstr ""
+
+#: includes/class-glbbwc-ajax.php:175
+#: includes/class-glbbwc-recommendations.php:356
+msgid "The cart is unavailable. Please reload the page."
+msgstr ""
+
+#: includes/class-glbbwc-ajax.php:186
+msgid "That bundle no longer exists."
+msgstr ""
+
+#: includes/class-glbbwc-ajax.php:194
+msgid "This bundle is no longer in your cart. Please add it again."
+msgstr ""
+
+#: includes/class-glbbwc-ajax.php:224
+msgid "This bundle cannot be purchased right now. Please contact the store."
+msgstr ""
+
+#: includes/class-glbbwc-ajax.php:280
+msgid "The bundle could not be added to your cart. Please try again."
+msgstr ""
+
+#. translators: %s: bundle name.
+#: includes/class-glbbwc-ajax.php:327
+#, php-format
+msgid "\"%s\" has been updated in your cart."
+msgstr ""
+
+#. translators: %s: bundle name.
+#: includes/class-glbbwc-ajax.php:329
+#, php-format
+msgid "\"%s\" has been added to your cart."
+msgstr ""
+
+#: includes/class-glbbwc-block.php:108
+msgid "Single Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-block.php:109
+msgid "Displays a GrowthLab bundle with its picker."
+msgstr ""
+
+#. translators: %d: bundle ID.
+#: includes/class-glbbwc-block.php:155
+#, php-format
+msgid "Bundle #%d"
+msgstr ""
+
+#. translators: %s: bundle title.
+#: includes/class-glbbwc-block.php:159
+#, php-format
+msgid "%s (inactive)"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:507
+msgid "Products"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:567
+msgid "Fixed bundle price"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:568
+msgid "Sum of picked items"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:569
+msgid "Percentage off the picked items"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:570
+msgid "Fixed amount off the picked items"
+msgstr ""
+
+#. translators: %s: lowest possible bundle price.
+#: includes/class-glbbwc-bundle.php:772
+#: includes/class-glbbwc-frontend.php:96
+#, php-format
+msgid "From %s"
+msgstr ""
+
+#. translators: 1: number of items to pick, 2: formatted bundle price.
+#: includes/class-glbbwc-bundle.php:828
+#, php-format
+msgid "Pick any %1$d for %2$s"
+msgstr ""
+
+#. translators: %s: pick rules such as "2 from Tops, 1 from Bottoms".
+#: includes/class-glbbwc-bundle.php:845
+#, php-format
+msgid "Pick %s"
+msgstr ""
+
+#. translators: 1: pick rules such as "2 from Tops, 1 from Bottoms", 2: saving such as "10%" or "₹100".
+#: includes/class-glbbwc-bundle.php:855
+#, php-format
+msgid "Pick %1$s and save %2$s"
+msgstr ""
+
+#. translators: 1: per-slot breakdown such as "2 from Tops, 1 from Bottoms", 2: formatted bundle price.
+#: includes/class-glbbwc-bundle.php:863
+#, php-format
+msgid "Pick %1$s for %2$s"
+msgstr ""
+
+#. translators: 1: number of items, 2: category name.
+#: includes/class-glbbwc-bundle.php:897
+#, php-format
+msgid "%1$d from %2$s"
+msgstr ""
+
+#. translators: 1: maximum number of items, 2: category name.
+#: includes/class-glbbwc-bundle.php:902
+#, php-format
+msgid "up to %1$d from %2$s"
+msgstr ""
+
+#. translators: 1: minimum number of items, 2: maximum number of items, 3: category name.
+#: includes/class-glbbwc-bundle.php:906
+#, php-format
+msgid "%1$d–%2$d from %3$s"
+msgstr ""
+
+#. translators: %d: number of items.
+#: includes/class-glbbwc-bundle.php:921
+#, php-format
+msgid "any %d"
+msgstr ""
+
+#. translators: %d: maximum number of items.
+#: includes/class-glbbwc-bundle.php:926
+#, php-format
+msgid "up to %d items"
+msgstr ""
+
+#. translators: 1: minimum number of items, 2: maximum number of items.
+#: includes/class-glbbwc-bundle.php:930
+#, php-format
+msgid "%1$d–%2$d items"
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:1535
+msgid "This bundle is not fully configured yet."
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:1539
+#: includes/class-glbbwc-frontend.php:689
+msgid "This bundle is not currently available."
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:1554
+#: includes/class-glbbwc-frontend.php:723
+msgid "This bundle is out of stock — there are not enough products left to build it."
+msgstr ""
+
+#. translators: %d: number of bundles that can still be built.
+#: includes/class-glbbwc-bundle.php:1557
+#, php-format
+msgid "Only %d of this bundle can be built from the products left in stock."
+msgid_plural "Only %d of these bundles can be built from the products left in stock."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-bundle.php:1634
+msgid "One of the selected products no longer exists. Please refresh and try again."
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:1641
+msgid "Some of the selected products do not fit this bundle. Please refresh and pick again."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-bundle.php:1655
+#, php-format
+msgid "\"%s\" is no longer part of this bundle. Please refresh and pick another item."
+msgstr ""
+
+#. translators: 1: product name, 2: slot name.
+#: includes/class-glbbwc-bundle.php:1668
+#, php-format
+msgid "\"%1$s\" can only be picked once from %2$s."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-bundle.php:1689
+#, php-format
+msgid "\"%s\" just went out of stock. Please pick another item."
+msgstr ""
+
+#. translators: 1: maximum number of items, 2: slot name.
+#: includes/class-glbbwc-bundle.php:1720
+#, php-format
+msgid "You can pick at most %1$d from %2$s."
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:1729
+msgid "Please pick at least one item for this bundle."
+msgstr ""
+
+#. translators: 1: product name, 2: quantity in stock.
+#: includes/class-glbbwc-bundle.php:1738
+#, php-format
+msgid "There is not enough stock of \"%1$s\" (%2$s available) for this many bundles."
+msgstr ""
+
+#. translators: 1: number of items still needed, 2: slot name.
+#: includes/class-glbbwc-bundle.php:1760
+#: includes/class-glbbwc-frontend.php:264
+#, php-format
+msgid "Pick %1$d more from %2$s."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-bundle.php:1784
+#, php-format
+msgid "\"%s\" cannot be purchased right now. Please pick another item."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-bundle.php:1802
+#, php-format
+msgid "Please choose options for \"%s\"."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-bundle.php:1815
+#, php-format
+msgid "The option chosen for \"%s\" is no longer available. Please choose again."
+msgstr ""
+
+#: includes/class-glbbwc-bundle.php:2021
+#: assets/js/bundle-block.js:46
+msgid "Bundle"
+msgstr ""
+
+#. translators: 1: opening link tag to the bundle page, 2: closing link tag.
+#: includes/class-glbbwc-cart.php:118
+#, php-format
+msgid "Please choose the items for this bundle first — %1$sbuild your bundle%2$s."
+msgstr ""
+
+#: includes/class-glbbwc-cart.php:269
+#: includes/class-glbbwc-order.php:161
+msgid "Your selection"
+msgstr ""
+
+#: includes/class-glbbwc-cart.php:284
+#: includes/class-glbbwc-frontend.php:899
+#: includes/class-glbbwc-order.php:169
+msgid "Regular total"
+msgstr ""
+
+#: includes/class-glbbwc-cart.php:289
+#: includes/class-glbbwc-frontend.php:907
+#: includes/class-glbbwc-order.php:170
+msgid "You save"
+msgstr ""
+
+#. translators: %s: bundle name.
+#: includes/class-glbbwc-cart.php:417
+#, php-format
+msgid "Edit %s"
+msgstr ""
+
+#: includes/class-glbbwc-cart.php:418
+#: includes/class-glbbwc-cart.php:453
+msgid "Edit bundle"
+msgstr ""
+
+#. translators: 1: product name, 2: quantity in stock.
+#: includes/class-glbbwc-cart.php:658
+#, php-format
+msgid "There is not enough stock of \"%1$s\" (%2$s available) for this bundle together with the rest of your cart."
+msgstr ""
+
+#: includes/class-glbbwc-cart.php:694
+msgid "A bundle in your cart is no longer available and has been removed."
+msgstr ""
+
+#. translators: 1: bundle name, 2: reason the bundle is invalid.
+#: includes/class-glbbwc-cart.php:710
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#. translators: %d: product ID.
+#: includes/class-glbbwc-cart.php:750
+#: includes/class-glbbwc-selection.php:368
+#, php-format
+msgid "Removed product (#%d)"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:194
+msgid "products"
+msgstr ""
+
+#. translators: 1: buy quantity, 2: category name, 3: free quantity.
+#: includes/class-glbbwc-discount-rules.php:199
+#, php-format
+msgid "Buy %1$d from %2$s, get %3$d free"
+msgstr ""
+
+#. translators: 1: buy quantity, 2: category name, 3: discounted quantity, 4: percentage off.
+#: includes/class-glbbwc-discount-rules.php:208
+#, php-format
+msgid "Buy %1$d from %2$s, get %3$d at %4$d%% off"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:501
+#: includes/class-glbbwc-discount-rules.php:532
+msgid "Bundle Discount Rules"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:502
+msgid "Discount Rules"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:518
+#: includes/class-glbbwc-discount-rules.php:678
+#: includes/class-glbbwc-discount-rules.php:719
+msgid "You do not have permission to manage discount rules."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:535
+msgid "Automatic cart discounts, applied whenever the cart matches. The cheapest qualifying items are always the ones discounted. Bundle line items are excluded, since they already carry their own bundle pricing — so the two discounts never stack."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:539
+msgid "Discount rule saved."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:543
+msgid "Discount rule deleted."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:549
+msgid "Rule"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:550
+#: includes/class-glbbwc-discount-rules.php:617
+msgid "Category"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:551
+msgid "Buy"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:552
+msgid "Get"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:553
+#: includes/class-glbbwc-discount-rules.php:638
+msgid "Discount"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:555
+msgid "Actions"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:560
+msgid "No discount rules yet."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:573
+#: includes/class-glbbwc-discount-rules.php:640
+msgid "Free"
+msgstr ""
+
+#. translators: %d: percentage off.
+#: includes/class-glbbwc-discount-rules.php:576
+#, php-format
+msgid "%d%% off"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:592
+msgid "Delete"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:601
+msgid "Add a rule"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:610
+msgid "Name"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:613
+msgid "Shown to customers in the cart totals. Leave blank to generate one."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:620
+msgid "— Select —"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:630
+msgid "Buy quantity"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:634
+msgid "Get quantity"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:646
+msgid "Applied to the cheapest qualifying items in each completed set."
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:654
+msgid "Active — apply this rule automatically"
+msgstr ""
+
+#: includes/class-glbbwc-discount-rules.php:661
+msgid "Add rule"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:181
+msgid "Build your bundle"
+msgstr ""
+
+#. translators: 1: number picked, 2: number required.
+#: includes/class-glbbwc-frontend.php:258
+#: includes/class-glbbwc-frontend.php:956
+#, php-format
+msgid "%1$d of %2$d picked"
+msgstr ""
+
+#. translators: 1: number picked, 2: minimum, 3: maximum.
+#: includes/class-glbbwc-frontend.php:260
+#: includes/class-glbbwc-frontend.php:965
+#, php-format
+msgid "%1$d picked (choose %2$d–%3$d)"
+msgstr ""
+
+#. translators: 1: number picked, 2: maximum.
+#: includes/class-glbbwc-frontend.php:262
+#: includes/class-glbbwc-frontend.php:961
+#, php-format
+msgid "%1$d picked (optional, up to %2$d)"
+msgstr ""
+
+#. translators: %s: slot name.
+#: includes/class-glbbwc-frontend.php:266
+#, php-format
+msgid "You have picked the maximum from %s. Remove one to swap it."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-frontend.php:268
+#, php-format
+msgid "\"%s\" can only be picked once here."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:269
+msgid "Pick at least one item."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:270
+msgid "Your bundle is ready."
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-frontend.php:272
+#, php-format
+msgid "Choose options for \"%s\" to add it."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:273
+#: includes/class-glbbwc-frontend.php:1022
+msgid "Add to bundle"
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:276
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:278
+#, php-format
+msgid "Remove one %s"
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:280
+#, php-format
+msgid "Add another %s"
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:282
+#, php-format
+msgid "Quantity of %s"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:284
+msgid "In stock"
+msgstr ""
+
+#. translators: %d: units left.
+#: includes/class-glbbwc-frontend.php:286
+#, php-format
+msgid "Only %d left in stock"
+msgstr ""
+
+#. translators: %s: option name such as "Large".
+#: includes/class-glbbwc-frontend.php:288
+#, php-format
+msgid "%s (out of stock)"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:289
+msgid "This combination is unavailable."
+msgstr ""
+
+#. translators: 1: product name, 2: chosen options such as "M / Red".
+#: includes/class-glbbwc-frontend.php:291
+#: includes/class-glbbwc-selection.php:377
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. translators: 1: product label, 2: quantity.
+#: includes/class-glbbwc-frontend.php:293
+#: includes/class-glbbwc-selection.php:383
+#, php-format
+msgid "%1$s × %2$d"
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:295
+#, php-format
+msgid "%s added to your bundle."
+msgstr ""
+
+#. translators: %s: item name.
+#: includes/class-glbbwc-frontend.php:297
+#, php-format
+msgid "%s removed from your bundle."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:298
+#: includes/class-glbbwc-recommendations.php:170
+msgid "Adding…"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:299
+msgid "Updating…"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:300
+#: includes/class-glbbwc-recommendations.php:171
+msgid "View cart"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:301
+#: includes/class-glbbwc-recommendations.php:172
+msgid "Something went wrong. Please refresh the page and try again."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:375
+msgid "Bundle not found."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:693
+msgid "This bundle has not been fully configured yet."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:705
+#: includes/class-glbbwc-frontend.php:719
+msgid "There are no products available in this bundle right now."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:712
+msgid "There are not enough products in stock to build this bundle right now."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:826
+msgid "You are editing a bundle in your cart. Change your picks, then choose Update bundle."
+msgstr ""
+
+#. translators: %d: number of bundles left.
+#: includes/class-glbbwc-frontend.php:834
+#, php-format
+msgid "Only %d left — built from the stock of the items below."
+msgid_plural "Only %d left — built from the stock of the items below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-frontend.php:851
+msgid "Your bundle"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:865
+msgid "Choose your items"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:869
+msgid "You can pick the same item more than once."
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:914
+msgid "Update bundle"
+msgstr ""
+
+#: includes/class-glbbwc-frontend.php:914
+msgid "Add Bundle to Cart"
+msgstr ""
+
+#. translators: %s: product name.
+#: includes/class-glbbwc-frontend.php:1027
+#, php-format
+msgid "Picked from %s"
+msgstr ""
+
+#: includes/class-glbbwc-order.php:242
+msgid "Part of bundle"
+msgstr ""
+
+#: includes/class-glbbwc-plugin.php:144
+msgid "GrowthLab Bundle Builder for WooCommerce requires WooCommerce 8.0 or newer to be installed and active."
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:148
+msgctxt "Post type general name"
+msgid "Bundles"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:149
+msgctxt "Post type singular name"
+msgid "Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:150
+msgctxt "Admin menu text"
+msgid "Bundles"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:151
+msgid "Add New"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:152
+msgid "Add New Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:153
+msgid "Edit Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:154
+msgid "New Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:155
+msgid "View Bundle"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:156
+msgid "Search Bundles"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:157
+msgid "No bundles found."
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:158
+msgid "No bundles found in Trash."
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:159
+msgid "Bundles"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:160
+msgid "Bundle image"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:161
+msgid "Set bundle image"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:162
+msgid "Remove bundle image"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:163
+msgid "Use as bundle image"
+msgstr ""
+
+#: includes/class-glbbwc-post-type.php:192
+msgctxt "Bundle permalink slug"
+msgid "bundle"
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:288
+msgid "Frequently Bundled With"
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:295
+msgid "This item"
+msgstr ""
+
+#. translators: %d: number of items being added.
+#: includes/class-glbbwc-recommendations.php:318
+#, php-format
+msgid "Total for %d item:"
+msgid_plural "Total for %d items:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-recommendations.php:326
+msgid "Add all to cart"
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:366
+msgid "That product no longer exists."
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:401
+msgid "These products could not be added to your cart. Please try again."
+msgstr ""
+
+#. translators: %d: number of products added.
+#: includes/class-glbbwc-recommendations.php:439
+#, php-format
+msgid "%d product added to your cart."
+msgid_plural "%d products added to your cart."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-glbbwc-recommendations.php:461
+msgid "Recommended Bundle Partners"
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:493
+msgid "Recommended bundle partners"
+msgstr ""
+
+#: includes/class-glbbwc-recommendations.php:501
+msgid "Search for a product…"
+msgstr ""
+
+#. translators: %d: maximum number of partners.
+#: includes/class-glbbwc-recommendations.php:526
+#, php-format
+msgid "Shown as \"Frequently Bundled With\" on this product page. Pick up to %d products. They are added to the cart as separate items at their own prices — this is not a fixed-price bundle."
+msgstr ""
+
+#. translators: 1: attribute name such as "Size", 2: product name.
+#: includes/class-glbbwc-selection.php:454
+#, php-format
+msgid "Please choose a %1$s for \"%2$s\"."
+msgstr ""
+
+#: assets/js/bundle-block.js:31
+msgid "— Select a bundle —"
+msgstr ""
+
+#: assets/js/bundle-block.js:68
+msgid "Bundle settings"
+msgstr ""
+
+#: assets/js/bundle-block.js:78
+msgid "GrowthLab Bundle"
+msgstr ""
+
+#: assets/js/bundle-block.js:80
+msgid "Choose which bundle picker to show."
+msgstr ""
+
+#: assets/js/bundle-block.js:81
+msgid "No published bundles yet. Create one under WooCommerce → Bundles."
+msgstr ""
+
+#: assets/js/bundle-block.js:86
+msgid "Create a bundle"
+msgstr ""
+
+#: blocks/bundle/block.json
+msgctxt "block title"
+msgid "GrowthLab Bundle"
+msgstr ""
+
+#: blocks/bundle/block.json
+msgctxt "block description"
+msgid "Show a build-your-own bundle picker, exactly as the bundle page and shortcode do."
+msgstr ""
+
+#: blocks/bundle/block.json
+msgctxt "block keyword"
+msgid "bundle"
+msgstr ""
+
+#: blocks/bundle/block.json
+msgctxt "block keyword"
+msgid "build your own"
+msgstr ""
+
+#: blocks/bundle/block.json
+msgctxt "block keyword"
+msgid "mix and match"
+msgstr ""

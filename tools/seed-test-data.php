@@ -38,7 +38,13 @@ function glbbwc_seed_log( $message ) {
  * @return int User ID.
  */
 function glbbwc_seed_author() {
-	$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+	$admins = get_users(
+		array(
+			'role'   => 'administrator',
+			'number' => 1,
+			'fields' => 'ID',
+		)
+	);
 
 	return $admins ? (int) $admins[0] : 0;
 }
@@ -129,16 +135,16 @@ function glbbwc_seed_attribute( $name, array $terms ) {
  * Load a product by SKU, or a new object of the given class.
  *
  * @param string $sku   SKU.
- * @param string $class Product class.
+ * @param string $class_name Product class.
  * @return WC_Product
  */
-function glbbwc_seed_product_object( $sku, $class ) {
+function glbbwc_seed_product_object( $sku, $class_name ) {
 	$id = wc_get_product_id_by_sku( $sku );
 
 	if ( $id ) {
 		$product = wc_get_product( $id );
 
-		if ( $product instanceof $class ) {
+		if ( $product instanceof $class_name ) {
 			return $product;
 		}
 
@@ -146,7 +152,7 @@ function glbbwc_seed_product_object( $sku, $class ) {
 		wp_delete_post( $id, true );
 	}
 
-	$product = new $class();
+	$product = new $class_name();
 	$product->set_sku( $sku );
 
 	return $product;
@@ -358,188 +364,257 @@ function glbbwc_seed_page( $slug, $title, $content ) {
 	return (int) wp_insert_post( $postarr );
 }
 
-/*
- * ---------------------------------------------------------------------------
- * Catalogue
- * ---------------------------------------------------------------------------
+/**
+ * Seed everything.
+ *
+ * @return void
  */
+function glbbwc_seed_run() {
+	/*
+	 * ---------------------------------------------------------------------------
+	 * Catalogue
+	 * ---------------------------------------------------------------------------
+	 */
 
-$tops        = glbbwc_seed_category( 'Tops' );
-$bottoms     = glbbwc_seed_category( 'Bottoms' );
-$accessories = glbbwc_seed_category( 'Accessories' );
+	$tops        = glbbwc_seed_category( 'Tops' );
+	$bottoms     = glbbwc_seed_category( 'Bottoms' );
+	$accessories = glbbwc_seed_category( 'Accessories' );
 
-glbbwc_seed_log( "Categories: Tops #$tops, Bottoms #$bottoms, Accessories #$accessories" );
+	glbbwc_seed_log( "Categories: Tops #$tops, Bottoms #$bottoms, Accessories #$accessories" );
 
-$size   = glbbwc_seed_attribute( 'Size', array( 'S', 'M', 'L' ) );
-$colour = glbbwc_seed_attribute( 'Colour', array( 'Red', 'Blue' ) );
+	$size   = glbbwc_seed_attribute( 'Size', array( 'S', 'M', 'L' ) );
+	$colour = glbbwc_seed_attribute( 'Colour', array( 'Red', 'Blue' ) );
 
-$simple = array(
-	array( 'GLB-TOP-1', 'Classic Tee', 399, $tops, 25 ),
-	array( 'GLB-TOP-2', 'Linen Shirt', 899, $tops, 8 ),
-	array( 'GLB-TOP-3', 'Polo Shirt', 599, $tops, null ),
-	array( 'GLB-TOP-4', 'Tank Top (sold out)', 299, $tops, 0 ),
-	array( 'GLB-BOT-1', 'Slim Jeans', 1299, $bottoms, 12 ),
-	array( 'GLB-BOT-2', 'Chinos', 999, $bottoms, 3 ),
-	array( 'GLB-BOT-3', 'Shorts', 599, $bottoms, 20 ),
-	array( 'GLB-BOT-4', 'Joggers (sold out)', 799, $bottoms, 0 ),
-	array( 'GLB-ACC-1', 'Cap', 299, $accessories, 30 ),
-	array( 'GLB-ACC-2', 'Socks 3-Pack', 199, $accessories, 50 ),
-	array( 'GLB-ACC-3', 'Leather Belt', 499, $accessories, 4 ),
-	array( 'GLB-ACC-4', 'Wool Scarf (sold out)', 399, $accessories, 0 ),
-);
+	$simple = array(
+		array( 'GLB-TOP-1', 'Classic Tee', 399, $tops, 25 ),
+		array( 'GLB-TOP-2', 'Linen Shirt', 899, $tops, 8 ),
+		array( 'GLB-TOP-3', 'Polo Shirt', 599, $tops, null ),
+		array( 'GLB-TOP-4', 'Tank Top (sold out)', 299, $tops, 0 ),
+		array( 'GLB-BOT-1', 'Slim Jeans', 1299, $bottoms, 12 ),
+		array( 'GLB-BOT-2', 'Chinos', 999, $bottoms, 3 ),
+		array( 'GLB-BOT-3', 'Shorts', 599, $bottoms, 20 ),
+		array( 'GLB-BOT-4', 'Joggers (sold out)', 799, $bottoms, 0 ),
+		array( 'GLB-ACC-1', 'Cap', 299, $accessories, 30 ),
+		array( 'GLB-ACC-2', 'Socks 3-Pack', 199, $accessories, 50 ),
+		array( 'GLB-ACC-3', 'Leather Belt', 499, $accessories, 4 ),
+		array( 'GLB-ACC-4', 'Wool Scarf (sold out)', 399, $accessories, 0 ),
+	);
 
-foreach ( $simple as $row ) {
-	$id = glbbwc_seed_simple( $row[0], $row[1], $row[2], $row[3], $row[4] );
-	glbbwc_seed_log( sprintf( 'Simple product #%d %s (%s)', $id, $row[1], null === $row[4] ? 'stock not managed' : 'stock ' . $row[4] ) );
+	foreach ( $simple as $row ) {
+		$id = glbbwc_seed_simple( $row[0], $row[1], $row[2], $row[3], $row[4] );
+		glbbwc_seed_log( sprintf( 'Simple product #%d %s (%s)', $id, $row[1], null === $row[4] ? 'stock not managed' : 'stock ' . $row[4] ) );
+	}
+
+	$graphic_tee = glbbwc_seed_variable(
+		'GLB-TOP-VAR-1',
+		'Graphic Tee',
+		499,
+		$tops,
+		$size,
+		$colour,
+		array(
+			'l-red'  => array( 'stock' => 0 ),   // Out of stock: shown disabled.
+			's-blue' => array( 'stock' => 2 ),   // Low stock.
+		)
+	);
+	glbbwc_seed_log( "Variable product #$graphic_tee Graphic Tee (L/Red out of stock, S/Blue stock 2)" );
+
+	$hoodie = glbbwc_seed_variable(
+		'GLB-TOP-VAR-2',
+		'Hoodie',
+		1299,
+		$tops,
+		$size,
+		$colour,
+		array(
+			'l-red'  => array( 'price' => 1399 ),
+			'l-blue' => array( 'price' => 1399 ),
+			'm-blue' => array( 'stock' => 1 ),   // Low stock.
+		)
+	);
+	glbbwc_seed_log( "Variable product #$hoodie Hoodie (L costs 1399, M/Blue stock 1)" );
+
+	/*
+	 * ---------------------------------------------------------------------------
+	 * Bundles: one per pricing mode, each drawing on all three categories
+	 * ---------------------------------------------------------------------------
+	 */
+
+	$bundles = array();
+
+	$bundles['fixed'] = glbbwc_seed_bundle(
+		'fixed',
+		'Outfit Box — Any 3 for ₹999',
+		'Fixed bundle price. One top, one bottom and one accessory for a flat ₹999.',
+		GLBBWC_Bundle::PRICING_FIXED,
+		999,
+		0,
+		array(
+			array(
+				'categories' => array( $tops ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $bottoms ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $accessories ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+		)
+	);
+
+	$bundles['percent'] = glbbwc_seed_bundle(
+		'percent',
+		'Mix & Match — 15% Off',
+		'Percentage off. Pick 1–3 tops (repeats allowed), 1 bottom, and up to 2 optional accessories, all 15% off.',
+		GLBBWC_Bundle::PRICING_PERCENT,
+		0,
+		15,
+		array(
+			array(
+				'categories' => array( $tops ),
+				'min'        => 1,
+				'max'        => 3,
+				'repeat'     => true,
+			),
+			array(
+				'categories' => array( $bottoms ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $accessories ),
+				'min'        => 0,
+				'max'        => 2,
+				'repeat'     => false,
+			),
+		)
+	);
+
+	$bundles['fixed_off'] = glbbwc_seed_bundle(
+		'fixed_off',
+		'Weekend Set — ₹200 Off',
+		'Fixed amount off. Exactly 2 tops, an optional bottom, and 1–2 accessories (repeats allowed), ₹200 off the total.',
+		GLBBWC_Bundle::PRICING_FIXED_OFF,
+		0,
+		200,
+		array(
+			array(
+				'categories' => array( $tops ),
+				'min'        => 2,
+				'max'        => 2,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $bottoms ),
+				'min'        => 0,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $accessories ),
+				'min'        => 1,
+				'max'        => 2,
+				'repeat'     => true,
+			),
+		)
+	);
+
+	$bundles['sum'] = glbbwc_seed_bundle(
+		'sum',
+		'Build Your Look — Sum of Items',
+		'Sum of items. No discount: you pay each item\'s own price. 1–2 tops, 1 bottom, and an optional accessory.',
+		GLBBWC_Bundle::PRICING_SUM,
+		0,
+		0,
+		array(
+			array(
+				'categories' => array( $tops ),
+				'min'        => 1,
+				'max'        => 2,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $bottoms ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+			array(
+				'categories' => array( $accessories ),
+				'min'        => 0,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+		)
+	);
+
+	foreach ( $bundles as $mode => $bundle_id ) {
+		glbbwc_seed_log( sprintf( 'Bundle #%d (%s): %s', $bundle_id, $mode, get_permalink( $bundle_id ) ) );
+	}
+
+	/*
+	 * ---------------------------------------------------------------------------
+	 * Pages, coupon, payment
+	 * ---------------------------------------------------------------------------
+	 */
+
+	$shortcode_page = glbbwc_seed_page(
+		'bundle-shortcode-test',
+		'Bundle Shortcode Test',
+		sprintf( "<!-- wp:paragraph -->\n<p>Picker rendered by the shortcode.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:shortcode -->\n[glbbwc_bundle id=\"%d\"]\n<!-- /wp:shortcode -->", $bundles['percent'] )
+	);
+
+	$block_page = glbbwc_seed_page(
+		'bundle-block-test',
+		'Bundle Block Test',
+		sprintf( "<!-- wp:paragraph -->\n<p>Picker rendered by the GrowthLab Bundle block.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:glbbwc/bundle {\"bundleId\":%d} /-->", $bundles['fixed_off'] )
+	);
+
+	// The store's real cart and checkout use the blocks; these exercise the classic shortcodes.
+	$classic_cart     = glbbwc_seed_page( 'classic-cart-test', 'Classic Cart Test', '<!-- wp:shortcode -->[woocommerce_cart]<!-- /wp:shortcode -->' );
+	$classic_checkout = glbbwc_seed_page( 'classic-checkout-test', 'Classic Checkout Test', '<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->' );
+
+	glbbwc_seed_log( 'Page: ' . get_permalink( $shortcode_page ) );
+	glbbwc_seed_log( 'Page: ' . get_permalink( $block_page ) );
+	glbbwc_seed_log( 'Page: ' . get_permalink( $classic_cart ) );
+	glbbwc_seed_log( 'Page: ' . get_permalink( $classic_checkout ) );
+
+	$coupon_id = wc_get_coupon_id_by_code( 'test10' );
+	$coupon    = new WC_Coupon( $coupon_id ? $coupon_id : 0 );
+
+	$coupon->set_code( 'TEST10' );
+	$coupon->set_discount_type( 'percent' );
+	$coupon->set_amount( 10 );
+	$coupon->set_individual_use( false );
+	$coupon->set_usage_limit( 0 );
+	$coupon->set_description( 'Seeded 10% test coupon.' );
+	$coupon->save();
+
+	glbbwc_seed_log( 'Coupon TEST10 (10% off) #' . $coupon->get_id() );
+
+	$cod            = get_option( 'woocommerce_cod_settings', array() );
+	$cod            = is_array( $cod ) ? $cod : array();
+	$cod['enabled'] = 'yes';
+
+	if ( empty( $cod['title'] ) ) {
+		$cod['title'] = 'Cash on delivery';
+	}
+
+	update_option( 'woocommerce_cod_settings', $cod );
+
+	glbbwc_seed_log( 'Cash on delivery enabled.' );
+
+	WP_CLI::success( 'GrowthLab test data is ready.' );
 }
 
-$graphic_tee = glbbwc_seed_variable(
-	'GLB-TOP-VAR-1',
-	'Graphic Tee',
-	499,
-	$tops,
-	$size,
-	$colour,
-	array(
-		'l-red'  => array( 'stock' => 0 ),   // Out of stock: shown disabled.
-		's-blue' => array( 'stock' => 2 ),   // Low stock.
-	)
-);
-glbbwc_seed_log( "Variable product #$graphic_tee Graphic Tee (L/Red out of stock, S/Blue stock 2)" );
-
-$hoodie = glbbwc_seed_variable(
-	'GLB-TOP-VAR-2',
-	'Hoodie',
-	1299,
-	$tops,
-	$size,
-	$colour,
-	array(
-		'l-red'  => array( 'price' => 1399 ),
-		'l-blue' => array( 'price' => 1399 ),
-		'm-blue' => array( 'stock' => 1 ),   // Low stock.
-	)
-);
-glbbwc_seed_log( "Variable product #$hoodie Hoodie (L costs 1399, M/Blue stock 1)" );
-
-/*
- * ---------------------------------------------------------------------------
- * Bundles: one per pricing mode, each drawing on all three categories
- * ---------------------------------------------------------------------------
- */
-
-$bundles = array();
-
-$bundles['fixed'] = glbbwc_seed_bundle(
-	'fixed',
-	'Outfit Box — Any 3 for ₹999',
-	'Fixed bundle price. One top, one bottom and one accessory for a flat ₹999.',
-	GLBBWC_Bundle::PRICING_FIXED,
-	999,
-	0,
-	array(
-		array( 'categories' => array( $tops ), 'min' => 1, 'max' => 1, 'repeat' => false ),
-		array( 'categories' => array( $bottoms ), 'min' => 1, 'max' => 1, 'repeat' => false ),
-		array( 'categories' => array( $accessories ), 'min' => 1, 'max' => 1, 'repeat' => false ),
-	)
-);
-
-$bundles['percent'] = glbbwc_seed_bundle(
-	'percent',
-	'Mix & Match — 15% Off',
-	'Percentage off. Pick 1–3 tops (repeats allowed), 1 bottom, and up to 2 optional accessories, all 15% off.',
-	GLBBWC_Bundle::PRICING_PERCENT,
-	0,
-	15,
-	array(
-		array( 'categories' => array( $tops ), 'min' => 1, 'max' => 3, 'repeat' => true ),
-		array( 'categories' => array( $bottoms ), 'min' => 1, 'max' => 1, 'repeat' => false ),
-		array( 'categories' => array( $accessories ), 'min' => 0, 'max' => 2, 'repeat' => false ),
-	)
-);
-
-$bundles['fixed_off'] = glbbwc_seed_bundle(
-	'fixed_off',
-	'Weekend Set — ₹200 Off',
-	'Fixed amount off. Exactly 2 tops, an optional bottom, and 1–2 accessories (repeats allowed), ₹200 off the total.',
-	GLBBWC_Bundle::PRICING_FIXED_OFF,
-	0,
-	200,
-	array(
-		array( 'categories' => array( $tops ), 'min' => 2, 'max' => 2, 'repeat' => false ),
-		array( 'categories' => array( $bottoms ), 'min' => 0, 'max' => 1, 'repeat' => false ),
-		array( 'categories' => array( $accessories ), 'min' => 1, 'max' => 2, 'repeat' => true ),
-	)
-);
-
-$bundles['sum'] = glbbwc_seed_bundle(
-	'sum',
-	'Build Your Look — Sum of Items',
-	'Sum of items. No discount: you pay each item\'s own price. 1–2 tops, 1 bottom, and an optional accessory.',
-	GLBBWC_Bundle::PRICING_SUM,
-	0,
-	0,
-	array(
-		array( 'categories' => array( $tops ), 'min' => 1, 'max' => 2, 'repeat' => false ),
-		array( 'categories' => array( $bottoms ), 'min' => 1, 'max' => 1, 'repeat' => false ),
-		array( 'categories' => array( $accessories ), 'min' => 0, 'max' => 1, 'repeat' => false ),
-	)
-);
-
-foreach ( $bundles as $mode => $bundle_id ) {
-	glbbwc_seed_log( sprintf( 'Bundle #%d (%s): %s', $bundle_id, $mode, get_permalink( $bundle_id ) ) );
-}
-
-/*
- * ---------------------------------------------------------------------------
- * Pages, coupon, payment
- * ---------------------------------------------------------------------------
- */
-
-$shortcode_page = glbbwc_seed_page(
-	'bundle-shortcode-test',
-	'Bundle Shortcode Test',
-	sprintf( "<!-- wp:paragraph -->\n<p>Picker rendered by the shortcode.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:shortcode -->\n[glbbwc_bundle id=\"%d\"]\n<!-- /wp:shortcode -->", $bundles['percent'] )
-);
-
-$block_page = glbbwc_seed_page(
-	'bundle-block-test',
-	'Bundle Block Test',
-	sprintf( "<!-- wp:paragraph -->\n<p>Picker rendered by the GrowthLab Bundle block.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:glbbwc/bundle {\"bundleId\":%d} /-->", $bundles['fixed_off'] )
-);
-
-// The store's real cart and checkout use the blocks; these exercise the classic shortcodes.
-$classic_cart     = glbbwc_seed_page( 'classic-cart-test', 'Classic Cart Test', '<!-- wp:shortcode -->[woocommerce_cart]<!-- /wp:shortcode -->' );
-$classic_checkout = glbbwc_seed_page( 'classic-checkout-test', 'Classic Checkout Test', '<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->' );
-
-glbbwc_seed_log( 'Page: ' . get_permalink( $shortcode_page ) );
-glbbwc_seed_log( 'Page: ' . get_permalink( $block_page ) );
-glbbwc_seed_log( 'Page: ' . get_permalink( $classic_cart ) );
-glbbwc_seed_log( 'Page: ' . get_permalink( $classic_checkout ) );
-
-$coupon_id = wc_get_coupon_id_by_code( 'test10' );
-$coupon    = new WC_Coupon( $coupon_id ? $coupon_id : 0 );
-
-$coupon->set_code( 'TEST10' );
-$coupon->set_discount_type( 'percent' );
-$coupon->set_amount( 10 );
-$coupon->set_individual_use( false );
-$coupon->set_usage_limit( 0 );
-$coupon->set_description( 'Seeded 10% test coupon.' );
-$coupon->save();
-
-glbbwc_seed_log( 'Coupon TEST10 (10% off) #' . $coupon->get_id() );
-
-$cod            = get_option( 'woocommerce_cod_settings', array() );
-$cod            = is_array( $cod ) ? $cod : array();
-$cod['enabled'] = 'yes';
-
-if ( empty( $cod['title'] ) ) {
-	$cod['title'] = 'Cash on delivery';
-}
-
-update_option( 'woocommerce_cod_settings', $cod );
-
-glbbwc_seed_log( 'Cash on delivery enabled.' );
-
-WP_CLI::success( 'GrowthLab test data is ready.' );
+glbbwc_seed_run();

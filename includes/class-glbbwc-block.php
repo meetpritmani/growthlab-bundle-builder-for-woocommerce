@@ -138,7 +138,7 @@ class GLBBWC_Block {
 			array(
 				'post_type'      => GLBBWC_Bundle::POST_TYPE,
 				'post_status'    => 'publish',
-				'posts_per_page' => 200,
+				'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Editor-only list of bundle titles, fields-light; stores rarely approach this.
 				'orderby'        => 'title',
 				'order'          => 'ASC',
 				'no_found_rows'  => true,

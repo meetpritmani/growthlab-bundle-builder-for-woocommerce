@@ -429,17 +429,17 @@ class GLBBWC_Selection {
 	 * choice fills it — but only with an option the parent actually offers.
 	 * Values the variation fixes itself always win over whatever was posted.
 	 *
-	 * @param WC_Product           $parent    Variable parent product.
+	 * @param WC_Product           $product   Variable parent product.
 	 * @param WC_Product_Variation $variation Chosen variation.
 	 * @param array                $posted    Posted `attribute_*` values.
 	 *
 	 * @return array|WP_Error Complete `attribute_* => value` map.
 	 */
-	public static function resolve_variation_attributes( WC_Product $parent, WC_Product_Variation $variation, array $posted ) {
+	public static function resolve_variation_attributes( WC_Product $product, WC_Product_Variation $variation, array $posted ) {
 		$fixed    = $variation->get_variation_attributes();
 		$resolved = array();
 
-		foreach ( $parent->get_variation_attributes() as $name => $options ) {
+		foreach ( $product->get_variation_attributes() as $name => $options ) {
 			$key   = 'attribute_' . sanitize_title( $name );
 			$value = isset( $fixed[ $key ] ) ? (string) $fixed[ $key ] : '';
 
@@ -452,8 +452,8 @@ class GLBBWC_Selection {
 						sprintf(
 							/* translators: 1: attribute name such as "Size", 2: product name. */
 							__( 'Please choose a %1$s for "%2$s".', 'growthlab-bundle-builder-for-woocommerce' ),
-							wc_attribute_label( $name, $parent ),
-							$parent->get_name()
+							wc_attribute_label( $name, $product ),
+							$product->get_name()
 						)
 					);
 				}

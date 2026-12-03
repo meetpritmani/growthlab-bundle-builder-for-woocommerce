@@ -532,7 +532,7 @@ class GLBBWC_Discount_Rules {
 			<h1><?php esc_html_e( 'Bundle Discount Rules', 'growthlab-bundle-builder-for-woocommerce' ); ?></h1>
 
 			<p class="description">
-				<?php esc_html_e( 'Automatic cart discounts, applied whenever the cart matches. The cheapest qualifying items are always the ones discounted. Bundle line items are excluded, since they are already sold at a flat price.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
+				<?php esc_html_e( 'Automatic cart discounts, applied whenever the cart matches. The cheapest qualifying items are always the ones discounted. Bundle line items are excluded, since they already carry their own bundle pricing — so the two discounts never stack.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
 			</p>
 
 			<?php if ( isset( $_GET['glbbwc_saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>

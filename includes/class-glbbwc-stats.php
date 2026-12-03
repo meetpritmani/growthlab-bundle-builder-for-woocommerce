@@ -144,36 +144,58 @@ class GLBBWC_Stats {
 			return array();
 		}
 
-		$hpos         = class_exists( OrderUtil::class ) && OrderUtil::custom_orders_table_usage_is_enabled();
-		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
-
-		if ( $hpos ) {
-			$orders_table = OrderUtil::get_table_for_orders();
-			$join         = "INNER JOIN {$orders_table} AS o ON o.id = oi.order_id";
-			$where        = "o.type = 'shop_order' AND o.status IN ({$placeholders})";
-		} else {
-			$join  = "INNER JOIN {$wpdb->posts} AS o ON o.ID = oi.order_id";
-			$where = "o.post_type = 'shop_order' AND o.post_status IN ({$placeholders})";
-		}
+		// One placeholder for the whole status list, matched with FIND_IN_SET().
+		$status_list = implode( ',', $statuses );
 
 		/*
-		 * Table names come from $wpdb and OrderUtil, never from input; the only
-		 * variable values are the statuses, which go through prepare().
+		 * Two literal queries rather than one assembled string, so the only
+		 * interpolations are $wpdb's own table names and every value goes
+		 * through prepare(). Aggregating over WooCommerce's order item tables
+		 * has no API equivalent; get_all() caches the result in a transient.
 		 */
-		$sql = "SELECT bundle.meta_value AS bundle_id,
-				COUNT( DISTINCT oi.order_id ) AS orders,
-				SUM( CAST( total.meta_value AS DECIMAL( 19, 4 ) ) ) AS revenue
-			FROM {$wpdb->prefix}woocommerce_order_items AS oi
-			INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS bundle
-				ON bundle.order_item_id = oi.order_item_id AND bundle.meta_key = '_glbbwc_bundle_id'
-			INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS total
-				ON total.order_item_id = oi.order_item_id AND total.meta_key = '_line_total'
-			{$join}
-			WHERE oi.order_item_type = 'line_item' AND {$where}
-			GROUP BY bundle.meta_value";
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Aggregate over WooCommerce's own tables with no API equivalent; cached in a transient by get_all(); built above from trusted table names, statuses prepared here.
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $statuses ), ARRAY_A );
+		if ( class_exists( OrderUtil::class ) && OrderUtil::custom_orders_table_usage_is_enabled() ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See above.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT bundle.meta_value AS bundle_id,
+						COUNT( DISTINCT oi.order_id ) AS orders,
+						SUM( CAST( total.meta_value AS DECIMAL( 19, 4 ) ) ) AS revenue
+					FROM {$wpdb->prefix}woocommerce_order_items AS oi
+					INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS bundle
+						ON bundle.order_item_id = oi.order_item_id AND bundle.meta_key = '_glbbwc_bundle_id'
+					INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS total
+						ON total.order_item_id = oi.order_item_id AND total.meta_key = '_line_total'
+					INNER JOIN {$wpdb->prefix}wc_orders AS o ON o.id = oi.order_id
+					WHERE oi.order_item_type = 'line_item'
+						AND o.type = 'shop_order'
+						AND FIND_IN_SET( o.status, %s )
+					GROUP BY bundle.meta_value",
+					$status_list
+				),
+				ARRAY_A
+			);
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See above.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT bundle.meta_value AS bundle_id,
+						COUNT( DISTINCT oi.order_id ) AS orders,
+						SUM( CAST( total.meta_value AS DECIMAL( 19, 4 ) ) ) AS revenue
+					FROM {$wpdb->prefix}woocommerce_order_items AS oi
+					INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS bundle
+						ON bundle.order_item_id = oi.order_item_id AND bundle.meta_key = '_glbbwc_bundle_id'
+					INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS total
+						ON total.order_item_id = oi.order_item_id AND total.meta_key = '_line_total'
+					INNER JOIN {$wpdb->posts} AS o ON o.ID = oi.order_id
+					WHERE oi.order_item_type = 'line_item'
+						AND o.post_type = 'shop_order'
+						AND FIND_IN_SET( o.post_status, %s )
+					GROUP BY bundle.meta_value",
+					$status_list
+				),
+				ARRAY_A
+			);
+		}
 
 		$stats = array();
 
