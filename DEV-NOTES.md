@@ -192,3 +192,11 @@ Both filters still fire: `glbbwc_validate_bundle_selection` (legacy arguments) a
   - Variable tiles explain what is missing.
   - Progress = Σ min(slot picks, slot min) / Σ slot min.
 - **Test harness note.** Cookie jars must have unique names. curl writes the jar after a script's cleanup, and Windows reuses PIDs, which made one run inherit another's cart.
+
+## 6. Round 3 — fixes after the re-test report
+
+- **BUG-08.** Notices in the sticky bar get a dismiss button, and success notices collapse after 8 s via `scheduleCollapse()`. The collapse is postponed while the pointer hovers the notice or focus is on a control inside it, so View cart stays usable for keyboard users.
+- **BUG-09.** `.wp-element-button` on the recommendations button, plus a zero-specificity `:where()` fallback style.
+- **Coupon order.** `GLBBWC_Discount_Rules::apply_rules_first()` on `woocommerce_coupon_sort` returns -1 for rule coupons, so they are computed before customer coupons (WooCommerce's defaults are 1–3 by type).
+- **Edit return.** The picker posts `document.referrer` as `return_url` on an edit. The server uses it only if `wp_validate_redirect()` accepts it **and** it resolves to the cart page or a page containing a cart shortcode or block. Otherwise it falls back to `wc_get_cart_url()`.
+- **Unavailable bundle product.** `block_unbuilt_bundles()` says "not currently available" for draft or inactive bundles instead of pointing at a picker that does not exist.

@@ -276,6 +276,7 @@ class GLBBWC_Frontend {
 					/* translators: %s: option names still to choose, such as "Size / Colour". */
 					'chooseFirst'     => __( 'Choose %s to add this item.', 'growthlab-bundle-builder-for-woocommerce' ),
 					'remove'          => __( 'Remove', 'growthlab-bundle-builder-for-woocommerce' ),
+					'dismiss'         => __( 'Dismiss', 'growthlab-bundle-builder-for-woocommerce' ),
 					/* translators: %s: item name. */
 					'removeItem'      => __( 'Remove %s', 'growthlab-bundle-builder-for-woocommerce' ),
 					/* translators: %s: item name. */

@@ -188,7 +188,10 @@ Yes. The plugin declares compatibility with HPOS (custom order tables), and the 
 * Improved: stock is now checked across every bundle in the cart, so two bundles can no longer both claim the last unit of a product.
 * Improved: a bundle's zero-priced item lines now sit directly beneath the bundle on the order, including on orders placed before 1.3.0.
 * Improved: a bundle line's quantity in the cart is limited to what the stock of its picked items allows.
-* Improved: the success message after adding a bundle now appears in the summary bar, keyboard focus moves to it, and the mini cart updates straight away.
+* Improved: the success message after adding a bundle now appears in the summary bar, keyboard focus moves to it, it can be dismissed and collapses on its own, and the mini cart updates straight away.
+* Improved: automatic BOGO / tiered discounts are applied before coupons the customer enters, so a percentage coupon is no longer taken off an item the rule has already made free.
+* Improved: saving an edited bundle returns the shopper to the cart page they started from.
+* Fixed: the "Add all to cart" button under Frequently Bundled With was unstyled in block themes.
 * Fixed: a cart holding only bundles skipped shipping, because the bundle's cart product was treated as virtual. Bundle lines now need shipping whenever a picked item does, and carry the picked items' weight.
 * Fixed: an automatic BOGO / tiered discount was spread across every cart line, bundle lines included. It now lands on the cheapest qualifying items it was earned on (WooCommerce 8.8 or newer).
 * Improved: category lists in the bundle editor show the parent category, so categories with the same name can be told apart.

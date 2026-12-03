@@ -275,6 +275,13 @@ class GLBBWC_Cart {
 			return $passed;
 		}
 
+		// A draft, trashed or switched-off bundle has no picker to send anyone to.
+		if ( ! $bundle->is_published() || ! $bundle->is_active() ) {
+			wc_add_notice( __( 'This bundle is not currently available.', 'growthlab-bundle-builder-for-woocommerce' ), 'error' );
+
+			return false;
+		}
+
 		wc_add_notice(
 			sprintf(
 				/* translators: 1: opening link tag to the bundle page, 2: closing link tag. */

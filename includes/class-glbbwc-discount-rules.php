@@ -108,6 +108,7 @@ class GLBBWC_Discount_Rules {
 		add_filter( 'woocommerce_cart_totals_coupon_html', array( $this, 'coupon_html' ), 10, 2 );
 		add_filter( 'woocommerce_coupon_message', array( $this, 'silence_coupon_message' ), 10, 3 );
 		add_filter( 'woocommerce_coupon_get_items_to_apply', array( $this, 'limit_coupon_items' ), 10, 2 );
+		add_filter( 'woocommerce_coupon_sort', array( $this, 'apply_rules_first' ), 10, 2 );
 
 		if ( is_admin() ) {
 			add_action( 'admin_menu', array( $this, 'add_menu' ), 20 );
@@ -464,6 +465,24 @@ class GLBBWC_Discount_Rules {
 		);
 
 		return $limited ? $limited : $items;
+	}
+
+	/**
+	 * Apply automatic rule discounts before any coupon the customer enters.
+	 *
+	 * Otherwise a percentage coupon such as TEST10 is worked out first and
+	 * takes 10% off an item the rule then makes free, so the customer gets a
+	 * discount on an item they are not paying for.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param int       $sort   Sort position (lower applies first).
+	 * @param WC_Coupon $coupon Coupon.
+	 *
+	 * @return int
+	 */
+	public function apply_rules_first( $sort, $coupon ) {
+		return $coupon instanceof WC_Coupon && $this->get_rule_by_code( $coupon->get_code() ) ? -1 : $sort;
 	}
 
 	/**

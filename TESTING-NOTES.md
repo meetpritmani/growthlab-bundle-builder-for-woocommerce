@@ -19,6 +19,23 @@ Please report each issue with: severity (Critical / High / Medium / Low), URL, s
 
 ---
 
+## Round 3 — fixed since the re-test report (please re-test)
+
+Re-run the seed first: the re-test orders used up low-stock variations such as Hoodie M/Blue.
+
+| Item | Fix | How to re-test |
+|---|---|---|
+| **BUG-08** Medium — notice stuck in the sticky bar | Every notice in the bar has a **×** dismiss button. A success notice collapses on its own after 8 s, but waits while the pointer is over it or a control inside it (e.g. View cart) has focus. On phones the notice and its View cart button are smaller. | At 390×844, add Weekend Set: the bar grows briefly, then returns to its compact height after about 8 s. The × closes it at once and focus moves to the Add button. |
+| **BUG-09** Low — "Add all to cart" unstyled | The button now carries the block-theme button class, plus a fallback style for themes that style neither class. | http://test.local/product/classic-tee/ — the button matches the theme's buttons. |
+| UX — classic-cart edit landed on /cart/ | Saving an edit returns to the cart page it was opened from: the classic cart page, the block Cart, or any page with a cart shortcode or block. | Classic cart → Edit bundle → Update → you are back on /classic-cart-test/. |
+| UX — focus fell to BODY after "Add to bundle" | Focus moves to the picked entry's Remove button (or its quantity stepper in repeat slots). | Keyboard: choose options, press Enter on Add to bundle; focus is on "Remove". |
+| UX — BOGO + TEST10 counted the free item | Rule discounts are applied **before** customer coupons. | Rule Accessories buy 2 get 1 + Build Your Look + Cap + Belt + Socks + TEST10: the rule takes ₹199 (Socks → ₹0) and TEST10 takes ₹219.60 (10% of 1,398 + 299 + 499); the total discount is ₹418.60. |
+| UX — "Choose Size / Colour…" in success green | Shown in the neutral grey used for hints. | Any variable tile before choosing. |
+| UX — Store API message for the draft bundle's product | Logged in as an admin (who can buy drafts), the refusal now says "This bundle is not currently available." Logged out, WooCommerce's own "This item is not available for purchase." appears first. | Store API add of product #158. |
+
+**Still by design:** sold-out simple products are hidden while sold-out variations are shown disabled (see Round 2). Waiting on Meet's decision.
+
+---
 ## 0. Round 2 — fixed since the first test report (please re-test)
 
 **Re-run the seed first.** It now also creates product and variation images, a draft bundle and recommendation partners, and the bundle URLs have changed (see §1).

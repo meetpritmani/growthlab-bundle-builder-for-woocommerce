@@ -126,6 +126,7 @@
 		};
 		var submitLabel = submit ? submit.textContent.trim() : '';
 		var busy = false;
+		var noticeTimer = null;
 
 		// One record per slot, holding its rules, its tiles and its picked items.
 		var slots = config.slots.map( function ( slotConfig ) {
@@ -160,6 +161,8 @@
 				return;
 			}
 
+			window.clearTimeout( noticeTimer );
+
 			notices.innerHTML = '';
 			notices.className = 'glbbwc-bundle__notices';
 
@@ -193,7 +196,56 @@
 				list.appendChild( actionItem );
 			}
 
+			// The notice sits in the sticky bar, so it must never take up the
+			// screen for good: it can be dismissed, and a success notice
+			// collapses on its own unless the shopper is reading or using it.
+			var dismiss = document.createElement( 'button' );
+
+			dismiss.type = 'button';
+			dismiss.className = 'glbbwc-bundle__notice-dismiss';
+			dismiss.setAttribute( 'aria-label', i18n.dismiss || 'Dismiss' );
+			dismiss.textContent = '×';
+			dismiss.addEventListener( 'click', function () {
+				var hadFocus = notices.contains( document.activeElement );
+
+				setNotices( [] );
+
+				if ( hadFocus && submit ) {
+					submit.focus();
+				}
+			} );
+
+			notices.appendChild( dismiss );
 			notices.appendChild( list );
+
+			if ( 'success' === type ) {
+				scheduleCollapse();
+			}
+		}
+
+		/**
+		 * Collapse a success notice after a while, unless it is in use.
+		 */
+		function scheduleCollapse() {
+			window.clearTimeout( noticeTimer );
+
+			noticeTimer = window.setTimeout( function () {
+				var inUse = notices.matches( ':hover' ) || ( notices.contains( document.activeElement ) && document.activeElement !== notices );
+
+				if ( inUse ) {
+					scheduleCollapse();
+
+					return;
+				}
+
+				var hadFocus = document.activeElement === notices;
+
+				setNotices( [] );
+
+				if ( hadFocus && submit ) {
+					submit.focus( { preventScroll: true } );
+				}
+			}, 8000 );
 		}
 
 		/**
@@ -699,6 +751,8 @@
 
 				tile.stock.textContent = text;
 				tile.stock.classList.toggle( 'is-out', !! variation && ! variation.inStock );
+				// An instruction, not a status: shown in a neutral colour.
+				tile.stock.classList.toggle( 'is-hint', ! variation );
 			}
 		}
 
@@ -806,6 +860,7 @@
 				announce( format( i18n.added || '%s added to your bundle.', [ itemLabel( slot.items[ sameProduct ] ) ] ) );
 				setNotices( [] );
 				refresh();
+				keepFocusAfterAdd( tile );
 
 				return;
 			}
@@ -832,6 +887,28 @@
 			setNotices( [] );
 			announce( format( i18n.added || '%s added to your bundle.', [ itemLabel( existing ) ] ) );
 			refresh();
+			keepFocusAfterAdd( tile );
+		}
+
+		/**
+		 * Keep keyboard focus on the tile after "Add to bundle".
+		 *
+		 * The button usually disables itself once the item is picked, which
+		 * would drop focus to the page. Focus moves to the picked entry's own
+		 * control (Remove, or the quantity stepper) instead.
+		 *
+		 * @param {Object} tile Tile record.
+		 */
+		function keepFocusAfterAdd( tile ) {
+			if ( ! tile.addButton || ! tile.addButton.disabled || ! tile.picked ) {
+				return;
+			}
+
+			var target = tile.picked.querySelector( '.glbbwc-product__remove, .glbbwc-qty__button:not([disabled])' );
+
+			if ( target ) {
+				target.focus();
+			}
 		}
 
 		/**
@@ -1363,6 +1440,8 @@
 
 				if ( config.editKey ) {
 					body.append( 'cart_item_key', config.editKey );
+					// Lets the server return the shopper to the cart page they came from.
+					body.append( 'return_url', document.referrer || '' );
 				}
 
 				fetch( params.ajaxUrl, {

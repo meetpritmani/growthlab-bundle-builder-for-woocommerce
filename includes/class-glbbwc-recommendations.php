@@ -322,7 +322,7 @@ class GLBBWC_Recommendations {
 					<strong><?php echo wp_kses_post( wc_price( $total ) ); ?></strong>
 				</span>
 
-				<button type="button" class="glbbwc-recommend__submit button alt">
+				<button type="button" class="glbbwc-recommend__submit button alt wp-element-button">
 					<?php esc_html_e( 'Add all to cart', 'growthlab-bundle-builder-for-woocommerce' ); ?>
 				</button>
 			</div>

@@ -304,6 +304,16 @@ class GLBBWC_Ajax {
 		 */
 		$redirect = '' !== $edit_key || 'yes' === get_option( 'woocommerce_cart_redirect_after_add' ) ? wc_get_cart_url() : '';
 
+		// An edit returns to the cart page it was started from (e.g. a classic cart page).
+		if ( '' !== $edit_key && isset( $_POST['return_url'] ) ) {
+			$return = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['return_url'] ) ), '' );
+			$page   = $return ? url_to_postid( $return ) : 0;
+
+			if ( $page && ( (int) wc_get_page_id( 'cart' ) === $page || has_shortcode( (string) get_post_field( 'post_content', $page ), 'woocommerce_cart' ) || has_block( 'woocommerce/cart', $page ) ) ) {
+				$redirect = $return;
+			}
+		}
+
 		/**
 		 * Filter where the customer is sent after adding a bundle.
 		 *
