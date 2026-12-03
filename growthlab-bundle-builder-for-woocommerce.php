@@ -3,7 +3,7 @@
  * Plugin Name:       GrowthLab Bundle Builder for WooCommerce
  * Plugin URI:        https://github.com/meetpritmani/growthlab-bundle-builder-for-woocommerce
  * Description:       Create "build your own bundle" offers with multi-category slots, curated "frequently bundled with" recommendations, and automatic BOGO / tiered cart discounts.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Author:            meetpritmani
  * Author URI:        https://github.com/meetpritmani
  * License:           GPL-2.0-or-later
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GLBBWC_VERSION', '1.2.0' );
+define( 'GLBBWC_VERSION', '1.2.1' );
 define( 'GLBBWC_PLUGIN_FILE', __FILE__ );
 define( 'GLBBWC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GLBBWC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

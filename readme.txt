@@ -2,12 +2,12 @@
 Contributors: meetgrowthlab
 Tags: bundle, build your own, mix and match, product bundle, bogo
 Requires at least: 6.4
-Tested up to: 7.0
+Tested up to: 7.1.1
 Requires PHP: 8.0
 Requires Plugins: woocommerce
 WC requires at least: 8.0
 WC tested up to: 11.0
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,12 +36,6 @@ A bundle is made of one or more **slots**, each a group of categories plus an ex
 Use a single slot for a straightforward "pick any 5 for $49" bundle.
 
 Show a bundle with the shortcode `[glbbwc_bundle id="123"]`, or send customers to the bundle's own page.
-
-= Frequently Bundled With =
-
-Hand-pick up to four partner products on any product, and they appear beneath it with an "Add all to cart" button. This is a convenience multi-add rather than a fixed-price bundle: each product enters the cart as its own line at its own price. Recommendations are curated by you, so nothing is guessed from order history.
-
-Falls back to `[glbbwc_recommended_with id="123"]` for themes that need it.
 
 = BOGO and tiered discount rules =
 
@@ -119,6 +113,9 @@ Yes. The plugin declares compatibility with HPOS (custom order tables).
 
 == Changelog ==
 
+= 1.2.1 =
+* Confirmed compatibility with WordPress 7.1.1.
+
 = 1.2.0 =
 * Bundles can now be listed in the shop, category archives and search results, with their own product categories and gallery images. Clicking one opens the picker rather than adding an unbuilt bundle to the cart.
 * New: bundle availability is worked out from the stock of the products a customer can pick, instead of being typed in and maintained by hand. A "pick 2 from Tops" bundle backed by three shirts correctly reports three, and drops as those shirts sell.
@@ -148,6 +145,9 @@ Yes. The plugin declares compatibility with HPOS (custom order tables).
 * HPOS and Cart/Checkout blocks compatibility declared.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Confirmed compatible with WordPress 7.1.1. No functional changes.
 
 = 1.2.0 =
 Bundles can now appear in the shop with their own categories and gallery, and their availability is derived from component stock instead of maintained by hand. Existing bundles keep working and stay hidden from the catalog until you opt in.
