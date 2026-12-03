@@ -79,10 +79,15 @@ final class GLBBWC_Plugin {
 		GLBBWC_Order::instance();
 		GLBBWC_Recommendations::instance();
 		GLBBWC_Discount_Rules::instance();
+		GLBBWC_Stats::instance();
+		GLBBWC_Block::instance();
 
 		if ( is_admin() ) {
 			GLBBWC_Admin::instance();
 		}
+
+		// After the post type registers, so the upgrade can read bundles normally.
+		add_action( 'init', array( 'GLBBWC_Upgrade', 'maybe_upgrade' ), 20 );
 
 		/**
 		 * Fires once every Bundle Builder subsystem is registered.
@@ -110,8 +115,12 @@ final class GLBBWC_Plugin {
 	 */
 	protected function includes() {
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-bundle.php';
+		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-selection.php';
+		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-upgrade.php';
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-post-type.php';
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-admin.php';
+		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-stats.php';
+		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-block.php';
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-frontend.php';
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-ajax.php';
 		require_once GLBBWC_PLUGIN_DIR . 'includes/class-glbbwc-cart.php';

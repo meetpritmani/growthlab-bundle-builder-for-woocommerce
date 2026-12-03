@@ -13,7 +13,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * Because each picked product becomes a real order line item, stock reduction,
  * restock-on-refund, low-stock notifications, and reports all work without any
- * custom inventory code.
+ * custom inventory code. Since 1.3.0 a picked variation becomes a child line
+ * for that variation, carrying its attributes, so variation stock is handled
+ * natively too and the options show on the order screen and in emails.
  *
  * @since 1.0.0
  */
@@ -30,6 +32,20 @@ class GLBBWC_Order {
 	const ITEM_META_SLOT_MAP = '_glbbwc_slot_map';
 
 	/**
+	 * Full selection items recorded on bundle lines, added in 1.3.0.
+	 *
+	 * @since 1.3.0
+	 */
+	const ITEM_META_ITEMS = '_glbbwc_items';
+
+	/**
+	 * Sum of the picked items' prices (per bundle) on bundle lines, added in 1.3.0.
+	 *
+	 * @since 1.3.0
+	 */
+	const ITEM_META_REGULAR = '_glbbwc_regular_total';
+
+	/**
 	 * Single instance.
 	 *
 	 * @var GLBBWC_Order|null
@@ -42,6 +58,19 @@ class GLBBWC_Order {
 	 * @var bool
 	 */
 	protected $skip_next_add_to_cart = false;
+
+	/**
+	 * Child items waiting for their parent line to be added, per order object.
+	 *
+	 * WooCommerce adds a line to the order only *after* the line-item hook has
+	 * run, so children added inside the hook would land above their parent.
+	 * They are queued instead and added as soon as the parent is in place.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @var array<int,WC_Order_Item_Product[]>
+	 */
+	protected $pending_children = array();
 
 	/**
 	 * Retrieve the singleton instance.
@@ -60,7 +89,11 @@ class GLBBWC_Order {
 	 * Hook into WooCommerce.
 	 */
 	protected function __construct() {
+		// Priority 1 flushes the previous bundle's children, whose parent has just
+		// been added, before this line's own hook work at priority 10.
+		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'flush_children_before_next_line' ), 1, 4 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'create_order_line_item' ), 10, 4 );
+		add_action( 'woocommerce_before_order_object_save', array( $this, 'flush_pending_children' ) );
 		add_filter( 'woocommerce_order_item_display_meta_key', array( $this, 'display_meta_key' ) );
 		add_filter( 'woocommerce_hidden_order_itemmeta', array( $this, 'hidden_item_meta' ) );
 		add_filter( 'woocommerce_order_item_name', array( $this, 'order_item_name' ), 10, 2 );
@@ -68,6 +101,25 @@ class GLBBWC_Order {
 		// "Order again" support: restore bundle data, never re-add free child items.
 		add_filter( 'woocommerce_order_again_cart_item_data', array( $this, 'order_again_cart_item_data' ), 10, 2 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'maybe_skip_add_to_cart' ) );
+	}
+
+	/**
+	 * Internal meta keys, never shown to customers or admins.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return string[]
+	 */
+	protected static function internal_keys() {
+		return array(
+			self::ITEM_META_BUNDLE_ID,
+			self::ITEM_META_SELECTED,
+			self::ITEM_META_SLOT_MAP,
+			self::ITEM_META_ITEMS,
+			self::ITEM_META_REGULAR,
+			self::ITEM_META_PARENT,
+			self::ITEM_META_PARENT_KEY,
+		);
 	}
 
 	/**
@@ -85,26 +137,37 @@ class GLBBWC_Order {
 			return;
 		}
 
-		$bundle_id   = (int) $values['glbbwc_bundle_id'];
-		$product_ids = array_map( 'absint', (array) $values['glbbwc_selected_ids'] );
-		$quantity    = max( 1, (int) $values['quantity'] );
-		$names       = GLBBWC_Cart::get_selected_names( $product_ids );
+		$bundle_id = (int) $values['glbbwc_bundle_id'];
+		$bundle    = GLBBWC_Bundle::get( $bundle_id );
+		$items     = GLBBWC_Selection::from_cart_item( $values );
+		$unit_ids  = GLBBWC_Selection::unit_ids( $items );
+		$quantity  = max( 1, (int) $values['quantity'] );
 
 		$item->add_meta_data( self::ITEM_META_BUNDLE_ID, $bundle_id, true );
-		$item->add_meta_data( self::ITEM_META_SELECTED, $product_ids, true );
+		$item->add_meta_data( self::ITEM_META_SELECTED, $unit_ids, true );
+		$item->add_meta_data( self::ITEM_META_ITEMS, $items, true );
 
 		// Multi-slot bundles get one visible row per slot; single-slot bundles
 		// keep the exact "Your selection" row they had in 1.0.
 		$grouped = GLBBWC_Cart::get_grouped_selection( $values );
 
 		if ( $grouped ) {
-			$item->add_meta_data( self::ITEM_META_SLOT_MAP, (array) $values['glbbwc_slot_map'], true );
+			$item->add_meta_data( self::ITEM_META_SLOT_MAP, GLBBWC_Selection::slot_map( $items ), true );
 
 			foreach ( $grouped as $label => $group_names ) {
 				$item->add_meta_data( $label, implode( ', ', $group_names ), true );
 			}
 		} else {
-			$item->add_meta_data( __( 'Your selection', 'growthlab-bundle-builder-for-woocommerce' ), implode( ', ', $names ), true );
+			$item->add_meta_data( __( 'Your selection', 'growthlab-bundle-builder-for-woocommerce' ), implode( ', ', array_map( array( 'GLBBWC_Selection', 'label' ), $items ) ), true );
+		}
+
+		$prices = GLBBWC_Cart::get_line_prices( $values );
+
+		$item->add_meta_data( self::ITEM_META_REGULAR, $prices['regular'], true );
+
+		if ( $prices['saving'] > 0 ) {
+			$item->add_meta_data( __( 'Regular total', 'growthlab-bundle-builder-for-woocommerce' ), GLBBWC_Bundle::plain_price( $prices['regular'] ), true );
+			$item->add_meta_data( __( 'You save', 'growthlab-bundle-builder-for-woocommerce' ), GLBBWC_Bundle::plain_price( $prices['saving'] ), true );
 		}
 
 		/**
@@ -114,10 +177,10 @@ class GLBBWC_Order {
 		 *
 		 * @param WC_Order_Item_Product $item        Order line item.
 		 * @param int                   $bundle_id   Bundle post ID.
-		 * @param int[]                 $product_ids Selected product IDs.
+		 * @param int[]                 $product_ids Selected product (or variation) IDs.
 		 * @param WC_Order              $order       Order being created.
 		 */
-		do_action( 'glbbwc_create_order_line_item', $item, $bundle_id, $product_ids, $order );
+		do_action( 'glbbwc_create_order_line_item', $item, $bundle_id, $unit_ids, $order );
 
 		/**
 		 * Filter whether picked products are added as zero-priced child line items.
@@ -135,25 +198,25 @@ class GLBBWC_Order {
 			return;
 		}
 
-		$bundle_title = get_the_title( $bundle_id );
+		$bundle_title = $bundle ? $bundle->get_title() : get_the_title( $bundle_id );
 
-		foreach ( $product_ids as $product_id ) {
-			$product = wc_get_product( $product_id );
+		foreach ( $items as $picked ) {
+			$unit = wc_get_product( GLBBWC_Selection::unit_id( $picked ) );
 
-			if ( ! $product instanceof WC_Product ) {
+			if ( ! $unit instanceof WC_Product ) {
 				continue;
 			}
 
 			// Mirrors WC_Abstract_Order::add_product(), but priced at zero — the
-			// flat bundle price is already carried by the parent line.
+			// bundle price is already carried by the parent line.
 			$child = new WC_Order_Item_Product();
 			$child->set_props(
 				array(
-					'name'         => $product->get_name(),
-					'tax_class'    => $product->get_tax_class(),
-					'product_id'   => $product->get_id(),
-					'variation_id' => 0,
-					'quantity'     => $quantity,
+					'name'         => $unit->get_name(),
+					'tax_class'    => $unit->get_tax_class(),
+					'product_id'   => $unit->is_type( 'variation' ) ? $unit->get_parent_id() : $unit->get_id(),
+					'variation_id' => $unit->is_type( 'variation' ) ? $unit->get_id() : 0,
+					'quantity'     => $quantity * (int) $picked['qty'],
 					'subtotal'     => 0,
 					'total'        => 0,
 					'subtotal_tax' => 0,
@@ -166,10 +229,65 @@ class GLBBWC_Order {
 			);
 			$child->set_backorder_meta();
 
+			// The same `pa_size => m` meta WooCommerce writes for a variation line,
+			// so the order screen, emails and reports show the chosen options.
+			foreach ( $picked['attributes'] as $key => $value ) {
+				if ( '' !== $value ) {
+					$child->add_meta_data( substr( $key, strlen( 'attribute_' ) ), $value, true );
+				}
+			}
+
 			$child->add_meta_data( self::ITEM_META_PARENT, $bundle_id, true );
 			$child->add_meta_data( self::ITEM_META_PARENT_KEY, $cart_item_key, true );
 			$child->add_meta_data( __( 'Part of bundle', 'growthlab-bundle-builder-for-woocommerce' ), $bundle_title, true );
 
+			$this->pending_children[ spl_object_id( $order ) ][] = $child;
+		}
+	}
+
+	/**
+	 * Add queued children before the next cart line is turned into an order line.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WC_Order_Item_Product $item          Line about to be created (unused).
+	 * @param string                $cart_item_key Cart item key (unused).
+	 * @param array                 $values        Cart item values (unused).
+	 * @param WC_Order              $order         Order being created.
+	 *
+	 * @return void
+	 */
+	public function flush_children_before_next_line( $item, $cart_item_key, $values, $order ) {
+		$this->flush_pending_children( $order );
+	}
+
+	/**
+	 * Add any queued children to the order, right after their parent line.
+	 *
+	 * Also runs just before the order is saved, which places the children of
+	 * the last bundle line in the cart.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WC_Order $order Order.
+	 *
+	 * @return void
+	 */
+	public function flush_pending_children( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+
+		$key = spl_object_id( $order );
+
+		if ( empty( $this->pending_children[ $key ] ) ) {
+			return;
+		}
+
+		$children = $this->pending_children[ $key ];
+		unset( $this->pending_children[ $key ] );
+
+		foreach ( $children as $child ) {
 			$order->add_item( $child );
 		}
 	}
@@ -230,15 +348,7 @@ class GLBBWC_Order {
 	 * @return string
 	 */
 	public function display_meta_key( $display_key ) {
-		$internal = array(
-			self::ITEM_META_BUNDLE_ID,
-			self::ITEM_META_SELECTED,
-			self::ITEM_META_SLOT_MAP,
-			self::ITEM_META_PARENT,
-			self::ITEM_META_PARENT_KEY,
-		);
-
-		return in_array( $display_key, $internal, true ) ? '' : $display_key;
+		return in_array( $display_key, self::internal_keys(), true ) ? '' : $display_key;
 	}
 
 	/**
@@ -249,16 +359,7 @@ class GLBBWC_Order {
 	 * @return array
 	 */
 	public function hidden_item_meta( $hidden ) {
-		return array_merge(
-			(array) $hidden,
-			array(
-				self::ITEM_META_BUNDLE_ID,
-				self::ITEM_META_SELECTED,
-				self::ITEM_META_SLOT_MAP,
-				self::ITEM_META_PARENT,
-				self::ITEM_META_PARENT_KEY,
-			)
-		);
+		return array_merge( (array) $hidden, self::internal_keys() );
 	}
 
 	/**
@@ -287,9 +388,7 @@ class GLBBWC_Order {
 			return $data;
 		}
 
-		$bundle_id   = (int) $item->get_meta( self::ITEM_META_BUNDLE_ID, true );
-		$product_ids = array_map( 'absint', (array) $item->get_meta( self::ITEM_META_SELECTED, true ) );
-		$bundle      = GLBBWC_Bundle::get( $bundle_id );
+		$bundle = GLBBWC_Bundle::get( (int) $item->get_meta( self::ITEM_META_BUNDLE_ID, true ) );
 
 		if ( ! $bundle ) {
 			$this->skip_next_add_to_cart = true;
@@ -297,22 +396,25 @@ class GLBBWC_Order {
 			return $data;
 		}
 
-		$stored   = $item->get_meta( self::ITEM_META_SLOT_MAP, true );
-		$slot_map = is_array( $stored ) && $stored ? $stored : null;
+		// Pre-1.3 lines carry no items; GLBBWC_Selection converts them.
+		$items = GLBBWC_Selection::from_order_item( $item );
 
-		if ( is_wp_error( $bundle->validate_selection( $product_ids, (int) $item->get_quantity(), $slot_map ) ) ) {
+		if ( is_wp_error( $bundle->validate_items( $items, (int) $item->get_quantity() ) ) ) {
 			// The old selection is no longer buyable — send them back to the picker instead.
 			$this->skip_next_add_to_cart = true;
 
 			return $data;
 		}
 
-		$data['glbbwc_bundle_id']    = $bundle_id;
-		$data['glbbwc_selected_ids'] = $product_ids;
-		$data['glbbwc_price']        = $bundle->get_price();
+		$items = $bundle->prepare_items( $items );
+
+		$data['glbbwc_bundle_id']    = $bundle->get_id();
+		$data['glbbwc_selected_ids'] = GLBBWC_Selection::unit_ids( $items );
+		$data['glbbwc_items']        = $items;
+		$data['glbbwc_price']        = $bundle->calculate_price( $bundle->get_component_sum( $items ) );
 
 		if ( $bundle->has_multiple_slots() ) {
-			$data['glbbwc_slot_map'] = null !== $slot_map ? $slot_map : $bundle->get_slot_map_for( $product_ids );
+			$data['glbbwc_slot_map'] = GLBBWC_Selection::slot_map( $items );
 		}
 
 		return $data;

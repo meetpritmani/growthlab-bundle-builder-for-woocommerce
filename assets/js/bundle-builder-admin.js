@@ -289,9 +289,55 @@
 		} );
 	}
 
+	/**
+	 * Show only the field the chosen pricing mode uses.
+	 *
+	 * Purely presentational: the server stores only the active mode's value.
+	 *
+	 * @param {HTMLElement} wrap Pricing fieldset.
+	 */
+	function initPricing( wrap ) {
+		function sync() {
+			var checked = wrap.querySelector( 'input[name="glbbwc_pricing_mode"]:checked' );
+			var mode = checked ? checked.value : 'fixed';
+
+			Array.prototype.forEach.call( wrap.querySelectorAll( '.glbbwc-pricing__field' ), function ( field ) {
+				field.hidden = ( field.dataset.modes || '' ).split( ' ' ).indexOf( mode ) === -1;
+			} );
+		}
+
+		wrap.addEventListener( 'change', sync );
+		sync();
+	}
+
+	/**
+	 * Keep each slot's maximum at or above its minimum while typing.
+	 *
+	 * Mirrors GLBBWC_Admin::parse_posted_slots(), which raises the maximum to
+	 * meet a larger minimum.
+	 */
+	function initSlotRanges() {
+		document.addEventListener( 'change', function ( event ) {
+			var row = event.target.closest ? event.target.closest( '.glbbwc-slot' ) : null;
+
+			if ( ! row || ! event.target.classList.contains( 'glbbwc-slot__min' ) ) {
+				return;
+			}
+
+			var max = row.querySelector( '.glbbwc-slot__max' );
+			var min = parseInt( event.target.value, 10 ) || 0;
+
+			if ( max && ( parseInt( max.value, 10 ) || 0 ) < min ) {
+				max.value = String( Math.max( 1, min ) );
+			}
+		} );
+	}
+
 	function init() {
 		Array.prototype.forEach.call( document.querySelectorAll( '.glbbwc-slots' ), initSlots );
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-glbbwc-gallery]' ), initGallery );
+		Array.prototype.forEach.call( document.querySelectorAll( '[data-glbbwc-pricing]' ), initPricing );
+		initSlotRanges();
 	}
 
 	if ( document.readyState === 'loading' ) {

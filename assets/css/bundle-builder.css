@@ -3,23 +3,48 @@
  *
  * Deliberately low-specificity and theme-neutral: colours come from a small set
  * of custom properties so a theme can restyle the picker without !important.
+ * Mobile first: the base rules target a 360px-wide screen, wider screens add.
  */
 
 .glbbwc-bundle {
 	--glbbwc-accent: #7f54b3;
 	--glbbwc-accent-contrast: #fff;
-	--glbbwc-border: #e0e0e0;
-	--glbbwc-muted: #6d6d6d;
+	--glbbwc-border: #d8d8d8;
+	--glbbwc-muted: #5f5f5f;
 	--glbbwc-radius: 8px;
 	--glbbwc-surface: #fff;
+	--glbbwc-success: #2f7d32;
+	--glbbwc-danger: #b32d2e;
 
 	margin: 0 0 2em;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 }
 
 .glbbwc-bundle *,
 .glbbwc-bundle *::before,
 .glbbwc-bundle *::after {
 	box-sizing: border-box;
+}
+
+.glbbwc-bundle .screen-reader-text {
+	border: 0;
+	clip: rect(1px, 1px, 1px, 1px);
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal;
+}
+
+.glbbwc-bundle button:focus-visible,
+.glbbwc-bundle a:focus-visible,
+.glbbwc-attr__option input:focus-visible + .glbbwc-attr__text {
+	outline: 2px solid var(--glbbwc-accent);
+	outline-offset: 2px;
 }
 
 /* Intro
@@ -30,9 +55,64 @@
 }
 
 .glbbwc-bundle__summary {
-	font-size: 1.15em;
+	font-size: 1.1em;
 	font-weight: 600;
 	margin: 0;
+}
+
+.glbbwc-bundle__editing {
+	background: #eef4fb;
+	border-left: 4px solid #2f6fab;
+	margin: 0.75em 0 0;
+	padding: 0.6em 0.9em;
+}
+
+.glbbwc-bundle__stock {
+	color: #b3541e;
+	font-size: 0.95em;
+	font-weight: 600;
+	margin: 0.4em 0 0;
+}
+
+/* Slots
+   ------------------------------------------------------------------------- */
+
+.glbbwc-bundle__slot + .glbbwc-bundle__slot {
+	margin-top: 1.75rem;
+}
+
+.glbbwc-bundle__slot-header {
+	align-items: baseline;
+	border-bottom: 1px solid var(--glbbwc-border);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	justify-content: space-between;
+	margin-bottom: 0.85rem;
+	padding-bottom: 0.4rem;
+}
+
+.glbbwc-bundle__slot-title {
+	font-size: 1.05rem;
+	line-height: 1.3;
+	margin: 0;
+}
+
+.glbbwc-bundle__slot-counter {
+	color: var(--glbbwc-muted);
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.glbbwc-bundle__slot-hint {
+	color: var(--glbbwc-muted);
+	flex-basis: 100%;
+	font-size: 0.8125rem;
+}
+
+.glbbwc-bundle__slot.is-complete .glbbwc-bundle__slot-counter {
+	color: var(--glbbwc-success);
+	font-weight: 600;
 }
 
 /* Product grid
@@ -40,8 +120,8 @@
 
 .glbbwc-bundle__grid {
 	display: grid;
-	gap: 1rem;
-	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
 	list-style: none;
 	margin: 0 0 1.5rem;
 	padding: 0;
@@ -49,46 +129,56 @@
 
 .glbbwc-product {
 	margin: 0;
+	min-width: 0;
 	padding: 0;
 }
 
-.glbbwc-product__toggle {
+.glbbwc-product__card {
 	background: var(--glbbwc-surface);
 	border: 2px solid var(--glbbwc-border);
 	border-radius: var(--glbbwc-radius);
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.glbbwc-product.is-selected .glbbwc-product__card {
+	border-color: var(--glbbwc-accent);
+	box-shadow: 0 0 0 3px rgba(127, 84, 179, 0.15);
+}
+
+.glbbwc-product__toggle {
+	background: transparent;
+	border: 0;
+	border-radius: calc(var(--glbbwc-radius) - 2px);
 	color: inherit;
-	cursor: pointer;
 	display: flex;
 	flex-direction: column;
 	font: inherit;
-	gap: 0.5rem;
-	height: 100%;
-	padding: 0.75rem;
+	gap: 0.4rem;
+	letter-spacing: inherit;
+	padding: 0.6rem;
 	text-align: left;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+	text-transform: none;
 	width: 100%;
 }
 
-.glbbwc-product__toggle:hover:not(:disabled) {
-	border-color: var(--glbbwc-accent);
+button.glbbwc-product__toggle {
+	cursor: pointer;
+	flex: 1 1 auto;
 }
 
-.glbbwc-product__toggle:focus-visible {
-	outline: 2px solid var(--glbbwc-accent);
-	outline-offset: 2px;
+button.glbbwc-product__toggle:hover:not(:disabled) {
+	background: rgba(127, 84, 179, 0.05);
 }
 
 .glbbwc-product__toggle:disabled {
 	cursor: not-allowed;
 }
 
-.glbbwc-product.is-disabled .glbbwc-product__toggle {
-	opacity: 0.45;
-}
-
-.glbbwc-product.is-selected .glbbwc-product__toggle {
-	border-color: var(--glbbwc-accent);
-	box-shadow: 0 0 0 3px rgba(127, 84, 179, 0.15);
+.glbbwc-product.is-disabled .glbbwc-product__card {
+	opacity: 0.5;
 }
 
 .glbbwc-product__media {
@@ -97,10 +187,13 @@
 }
 
 .glbbwc-product__media img {
+	aspect-ratio: 1 / 1;
 	border-radius: calc(var(--glbbwc-radius) - 4px);
 	display: block;
 	height: auto;
+	margin: 0;
 	max-width: 100%;
+	object-fit: cover;
 	width: 100%;
 }
 
@@ -147,45 +240,282 @@
 	opacity: 0.6;
 }
 
-/* Action bar
+/* Variable products: attribute choices as buttons
+   ------------------------------------------------------------------------- */
+
+.glbbwc-product__options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0 0.6rem 0.6rem;
+}
+
+.glbbwc-attr {
+	border: 0;
+	margin: 0;
+	min-width: 0;
+	padding: 0;
+}
+
+.glbbwc-attr__label {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	margin: 0 0 0.25rem;
+	padding: 0;
+}
+
+.glbbwc-attr__options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.glbbwc-attr__option {
+	cursor: pointer;
+	display: inline-flex;
+	margin: 0;
+	position: relative;
+}
+
+/* The radio stays in the accessibility tree and keyboard order; only the
+   native circle is hidden in favour of the button-like label. */
+.glbbwc-attr__option input {
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	position: absolute;
+	width: 1px;
+}
+
+.glbbwc-attr__text {
+	border: 1px solid var(--glbbwc-border);
+	border-radius: 999px;
+	font-size: 0.8125rem;
+	line-height: 1.2;
+	min-height: 32px;
+	min-width: 36px;
+	padding: 0.45rem 0.7rem;
+	text-align: center;
+}
+
+.glbbwc-attr__option:hover .glbbwc-attr__text {
+	border-color: var(--glbbwc-accent);
+}
+
+.glbbwc-attr__option input:checked + .glbbwc-attr__text {
+	background: var(--glbbwc-accent);
+	border-color: var(--glbbwc-accent);
+	color: var(--glbbwc-accent-contrast);
+}
+
+.glbbwc-attr__option.is-unavailable {
+	cursor: not-allowed;
+}
+
+.glbbwc-attr__option.is-unavailable .glbbwc-attr__text {
+	border-style: dashed;
+	color: var(--glbbwc-muted);
+	opacity: 0.6;
+	text-decoration: line-through;
+}
+
+.glbbwc-product__stock {
+	color: var(--glbbwc-success);
+	font-size: 0.8125rem;
+	margin: 0;
+	min-height: 1.2em;
+}
+
+.glbbwc-product__stock.is-out {
+	color: var(--glbbwc-danger);
+}
+
+.glbbwc-product__add {
+	width: 100%;
+}
+
+.glbbwc-product__add[disabled] {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+/* Picked entries and quantity stepper
+   ------------------------------------------------------------------------- */
+
+.glbbwc-product__picked {
+	border-top: 1px solid var(--glbbwc-border);
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	list-style: none;
+	margin: 0;
+	padding: 0.5rem 0.6rem;
+}
+
+.glbbwc-product__picked[hidden],
+.glbbwc-product__picked:empty {
+	display: none;
+}
+
+.glbbwc-product__picked-item {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	justify-content: space-between;
+	margin: 0;
+}
+
+.glbbwc-product__picked-label {
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.glbbwc-product__remove {
+	background: none;
+	border: 0;
+	color: var(--glbbwc-danger);
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.8125rem;
+	padding: 0.35rem 0.25rem;
+	text-decoration: underline;
+}
+
+.glbbwc-qty {
+	align-items: center;
+	border: 1px solid var(--glbbwc-border);
+	border-radius: 999px;
+	display: inline-flex;
+}
+
+.glbbwc-qty__button {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	font-size: 1rem;
+	height: 32px;
+	line-height: 1;
+	padding: 0;
+	width: 32px;
+}
+
+.glbbwc-qty__button:disabled {
+	cursor: not-allowed;
+	opacity: 0.35;
+}
+
+.glbbwc-qty__value {
+	font-variant-numeric: tabular-nums;
+	min-width: 1.5em;
+	text-align: center;
+}
+
+/* Summary bar (sticky on every screen; compact on phones)
    ------------------------------------------------------------------------- */
 
 .glbbwc-bundle__bar {
-	align-items: center;
 	background: var(--glbbwc-surface);
 	border: 1px solid var(--glbbwc-border);
 	border-radius: var(--glbbwc-radius);
-	display: flex;
-	flex-wrap: wrap;
-	gap: 1rem;
-	justify-content: space-between;
-	padding: 1rem;
-	position: sticky;
 	bottom: 0;
-	z-index: 5;
+	box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+	position: sticky;
+	z-index: 20;
 }
 
 .glbbwc-bundle__status {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem 1.5rem;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.glbbwc-bundle__progress-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
 }
 
 .glbbwc-bundle__counter {
+	font-size: 0.9375rem;
+	font-variant-numeric: tabular-nums;
 	font-weight: 600;
 }
 
 .glbbwc-bundle.is-complete .glbbwc-bundle__counter {
-	color: #2f7d32;
+	color: var(--glbbwc-success);
+}
+
+.glbbwc-bundle__progress {
+	background: #ececec;
+	border-radius: 999px;
+	display: block;
+	height: 6px;
+	overflow: hidden;
+}
+
+.glbbwc-bundle__progress-fill {
+	background: var(--glbbwc-accent);
+	display: block;
+	height: 100%;
+	transition: width 0.2s ease;
+	width: 0;
+}
+
+.glbbwc-bundle.is-complete .glbbwc-bundle__progress-fill {
+	background: var(--glbbwc-success);
+}
+
+.glbbwc-bundle__totals {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 1rem;
+}
+
+.glbbwc-bundle__totals [hidden] {
+	display: none;
 }
 
 .glbbwc-bundle__total-label {
 	color: var(--glbbwc-muted);
+	font-size: 0.875em;
 	margin-right: 0.35rem;
 }
 
 .glbbwc-bundle__total-value {
+	font-size: 1.15em;
 	font-weight: 700;
+}
+
+.glbbwc-bundle__regular-value {
+	color: var(--glbbwc-muted);
+}
+
+.glbbwc-bundle__saving-value {
+	color: var(--glbbwc-success);
+}
+
+.glbbwc-bundle__reason {
+	color: var(--glbbwc-muted);
+	font-size: 0.875rem;
+	margin: 0;
+}
+
+.glbbwc-bundle__reason.is-ready {
+	color: var(--glbbwc-success);
+	font-weight: 600;
+}
+
+.glbbwc-bundle__submit {
+	min-height: 44px;
+	width: 100%;
 }
 
 .glbbwc-bundle__submit[disabled] {
@@ -193,7 +523,8 @@
 	opacity: 0.5;
 }
 
-.glbbwc-bundle.is-busy {
+.glbbwc-bundle.is-busy .glbbwc-bundle__slot,
+.glbbwc-bundle.is-busy .glbbwc-bundle__submit {
 	pointer-events: none;
 }
 
@@ -223,7 +554,7 @@
 
 .glbbwc-bundle__notices--success ul {
 	background: #edf7ed;
-	border-left: 4px solid #2f7d32;
+	border-left: 4px solid var(--glbbwc-success);
 }
 
 /* "View cart" follow-up, shown beneath the success message when the shopper
@@ -256,57 +587,15 @@
 	text-decoration: none;
 }
 
-.glbbwc-bundle__view-cart:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 2px;
-}
-
 .glbbwc-notice {
 	background: #f6f6f6;
-	border-left: 4px solid var(--glbbwc-border);
+	border-left: 4px solid #e0e0e0;
 	padding: 0.75rem 1rem;
-}
-
-/* Category slots (1.1.0)
-   A single-slot bundle renders one unstyled wrapper, so it looks exactly as it
-   did in 1.0. Spacing and headers only appear once there is more than one slot.
-   ------------------------------------------------------------------------- */
-
-.glbbwc-bundle__slot + .glbbwc-bundle__slot {
-	margin-top: 1.75rem;
-}
-
-.glbbwc-bundle__slot-header {
-	align-items: baseline;
-	border-bottom: 1px solid var(--glbbwc-border, #e0e0e0);
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem 1rem;
-	justify-content: space-between;
-	margin-bottom: 0.85rem;
-	padding-bottom: 0.4rem;
-}
-
-.glbbwc-bundle__slot-title {
-	font-size: 1.05rem;
-	line-height: 1.3;
-	margin: 0;
-}
-
-.glbbwc-bundle__slot-counter {
-	color: #555;
-	font-size: 0.875rem;
-	font-variant-numeric: tabular-nums;
-}
-
-.glbbwc-bundle__slot.is-complete .glbbwc-bundle__slot-counter {
-	color: #2f7d32;
-	font-weight: 600;
 }
 
 /* Live bundle preview
    -------------------------------------------------------------------------
-   Assembles itself from the tiles the customer picks, so the "product image"
+   Assembles itself from the items the customer picks, so the "product image"
    for a bundle is the customer's own build rather than a static photo. */
 
 .glbbwc-bundle__preview {
@@ -314,7 +603,7 @@
 	border: 1px solid var(--glbbwc-border);
 	border-radius: var(--glbbwc-radius);
 	margin: 0 0 1.5rem;
-	padding: 1rem;
+	padding: 0.75rem;
 }
 
 .glbbwc-bundle__preview[hidden] {
@@ -322,7 +611,7 @@
 }
 
 .glbbwc-bundle__preview-title {
-	font-size: 0.9em;
+	font-size: 0.85em;
 	letter-spacing: 0.04em;
 	margin: 0 0 0.75rem;
 	text-transform: uppercase;
@@ -331,7 +620,7 @@
 .glbbwc-bundle__preview-list {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.75rem;
+	gap: 0.5rem;
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -339,7 +628,7 @@
 
 .glbbwc-bundle__preview-slot {
 	align-items: center;
-	border: 2px solid var(--glbbwc-border);
+	border: 2px solid var(--glbbwc-accent);
 	border-radius: var(--glbbwc-radius);
 	display: flex;
 	flex-direction: column;
@@ -348,86 +637,123 @@
 	overflow: hidden;
 	padding: 0;
 	position: relative;
-	transition: border-color 0.15s ease-in-out;
-	width: 96px;
-}
-
-.glbbwc-bundle__preview-slot:not(.is-empty) {
-	border-color: var(--glbbwc-accent);
+	width: 72px;
 }
 
 .glbbwc-bundle__preview-slot.is-empty {
+	border-color: var(--glbbwc-border);
 	border-style: dashed;
-	height: 96px;
+	height: 72px;
 }
 
 .glbbwc-bundle__preview-slot img {
+	aspect-ratio: 1 / 1;
 	display: block;
 	height: auto;
+	margin: 0;
+	object-fit: cover;
 	width: 100%;
 }
 
 .glbbwc-bundle__preview-placeholder {
 	color: var(--glbbwc-muted);
-	font-size: 1.5em;
+	font-size: 1.25em;
 	font-weight: 600;
 	line-height: 1;
 }
 
 .glbbwc-bundle__preview-caption {
 	display: block;
-	font-size: 0.75em;
+	font-size: 0.6875em;
 	line-height: 1.3;
 	overflow: hidden;
-	padding: 0.4rem 0.3rem;
+	padding: 0.3rem 0.25rem;
 	text-align: center;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	width: 100%;
 }
 
-/* Stock notice
-   ------------------------------------------------------------------------- */
-
-.glbbwc-bundle__stock {
-	color: #b3541e;
-	font-size: 0.95em;
-	font-weight: 600;
-	margin: 0.4em 0 0;
+.glbbwc-bundle__preview-qty {
+	background: var(--glbbwc-accent);
+	border-radius: 999px;
+	color: var(--glbbwc-accent-contrast);
+	font-size: 0.6875rem;
+	font-weight: 700;
+	padding: 0.1rem 0.4rem;
+	position: absolute;
+	right: 4px;
+	top: 4px;
 }
 
-/* Cart / checkout selection list
+/* Cart and checkout (classic and block)
    ------------------------------------------------------------------------- */
 
 .glbbwc-selection-item {
 	font-size: 0.9em;
 	line-height: 1.5;
-	white-space: nowrap;
 }
 
-/* Small screens
+.glbbwc-edit-bundle {
+	font-size: 0.875em;
+	margin-top: 0.35em;
+}
+
+.glbbwc-edit-bundle a {
+	text-decoration: underline;
+}
+
+/* Group the picked items visually under the bundle line in the block Cart. */
+.wc-block-cart-items__row.glbbwc-cart-bundle .wc-block-components-product-details {
+	border-left: 3px solid var(--wp--preset--color--contrast-3, #d8d8d8);
+	margin-top: 0.35em;
+	padding-left: 0.6em;
+}
+
+/* Wider screens
    ------------------------------------------------------------------------- */
 
-@media (max-width: 600px) {
+@media (min-width: 600px) {
 	.glbbwc-bundle__grid {
-		gap: 0.75rem;
-		grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+		gap: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 	}
 
 	.glbbwc-bundle__bar {
-		align-items: stretch;
-		flex-direction: column;
+		align-items: center;
+		display: grid;
+		gap: 0.5rem 1rem;
+		grid-template-columns: 1fr auto;
+		padding: 1rem;
+	}
+
+	.glbbwc-bundle__status {
+		grid-column: 1;
+	}
+
+	.glbbwc-bundle__reason {
+		grid-column: 1;
+		grid-row: 2;
 	}
 
 	.glbbwc-bundle__submit {
-		width: 100%;
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		width: auto;
 	}
 
 	.glbbwc-bundle__preview-slot {
-		width: 72px;
+		width: 96px;
 	}
 
 	.glbbwc-bundle__preview-slot.is-empty {
-		height: 72px;
+		height: 96px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.glbbwc-product__card,
+	.glbbwc-bundle__progress-fill {
+		transition: none;
 	}
 }

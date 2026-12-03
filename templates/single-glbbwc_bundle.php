@@ -9,7 +9,7 @@
  * lay the page out exactly as they do their shop pages.
  *
  * @package GrowthLab_Bundle_Builder_For_WooCommerce
- * @version 1.0.0
+ * @version 1.3.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -33,7 +33,7 @@ while ( have_posts() ) :
 			<h1 class="glbbwc-single-bundle__title entry-title"><?php the_title(); ?></h1>
 
 			<?php if ( $glbbwc_bundle && $glbbwc_bundle->is_configured() ) : ?>
-				<p class="glbbwc-single-bundle__price"><?php echo wp_kses_post( wc_price( $glbbwc_bundle->get_price() ) ); ?></p>
+				<p class="glbbwc-single-bundle__price"><?php echo wp_kses_post( $glbbwc_bundle->get_price_html() ); ?></p>
 			<?php endif; ?>
 		</header>
 

@@ -69,6 +69,7 @@ class GLBBWC_Post_Type {
 		add_action( 'woocommerce_product_set_stock', array( $this, 'queue_stock_refresh' ) );
 		add_action( 'woocommerce_variation_set_stock', array( $this, 'queue_stock_refresh' ) );
 		add_action( 'woocommerce_product_set_stock_status', array( $this, 'queue_stock_refresh_by_id' ) );
+		add_action( 'woocommerce_variation_set_stock_status', array( $this, 'queue_stock_refresh_by_id' ) );
 		add_action( 'shutdown', array( $this, 'run_stock_refresh' ) );
 	}
 

@@ -174,3 +174,54 @@
 .glbbwc-gallery__remove:focus {
 	background: #b32d2e;
 }
+
+/* Slot rules (1.3.0)
+   ------------------------------------------------------------------------- */
+
+.glbbwc-slot__rules {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+}
+
+.glbbwc-slot__field--repeat {
+	align-items: center;
+	flex-basis: 100%;
+	flex-direction: row;
+	font-size: 13px;
+	gap: 6px;
+}
+
+/* Pricing modes (1.3.0)
+   ------------------------------------------------------------------------- */
+
+.glbbwc-pricing__mode {
+	display: block;
+	margin: 0 0 6px;
+}
+
+.glbbwc-pricing__field {
+	background: #f6f7f7;
+	border-left: 3px solid #c3c4c7;
+	margin: 10px 0;
+	padding: 8px 12px;
+}
+
+.glbbwc-pricing__field[hidden] {
+	display: none;
+}
+
+.glbbwc-pricing__field label {
+	font-weight: 600;
+	margin-right: 6px;
+}
+
+.glbbwc-pricing__help {
+	display: block;
+	margin-top: 4px;
+}
+
+.glbbwc-stats-note {
+	clear: both;
+	margin: 6px 0 0;
+}

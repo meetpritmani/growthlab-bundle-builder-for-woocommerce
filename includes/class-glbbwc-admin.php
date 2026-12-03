@@ -55,6 +55,29 @@ class GLBBWC_Admin {
 		add_filter( 'manage_' . GLBBWC_Bundle::POST_TYPE . '_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_' . GLBBWC_Bundle::POST_TYPE . '_posts_custom_column', array( $this, 'column_content' ), 10, 2 );
 		add_filter( 'post_updated_messages', array( $this, 'updated_messages' ) );
+		add_action( 'manage_posts_extra_tablenav', array( $this, 'stats_note' ) );
+	}
+
+	/**
+	 * Explain what the Orders and Revenue columns count, under the list table.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $which Which nav: 'top' or 'bottom'.
+	 *
+	 * @return void
+	 */
+	public function stats_note( $which ) {
+		$screen = get_current_screen();
+
+		if ( 'bottom' !== $which || ! $screen || 'edit-' . GLBBWC_Bundle::POST_TYPE !== $screen->id ) {
+			return;
+		}
+
+		printf(
+			'<p class="description glbbwc-stats-note">%s</p>',
+			esc_html__( 'Orders and Revenue count processing and completed orders. Revenue is the bundle line total excluding tax, after coupons; refunds are not subtracted.', 'growthlab-bundle-builder-for-woocommerce' )
+		);
 	}
 
 	/**
@@ -316,13 +339,17 @@ class GLBBWC_Admin {
 		$price     = $bundle ? $bundle->get_price() : '';
 		$is_active = $bundle ? $bundle->is_active() : true;
 		$slots     = $bundle ? $bundle->get_slots() : array();
+		$mode      = $bundle ? $bundle->get_pricing_mode() : GLBBWC_Bundle::PRICING_FIXED;
+		$discount  = $bundle ? $bundle->get_discount_value() : '';
 
 		if ( ! $slots ) {
 			$slots = array(
 				array(
 					'id'         => 'slot-0',
 					'categories' => array(),
-					'count'      => 3,
+					'min'        => 3,
+					'max'        => 3,
+					'repeat'     => false,
 				),
 			);
 		}
@@ -360,7 +387,7 @@ class GLBBWC_Admin {
 							</p>
 
 							<p class="description">
-								<?php esc_html_e( 'Each slot is a group the customer picks from — for example 2 items from Tops plus 1 item from Bottoms. Use a single slot for a straightforward "pick any N" bundle. Child categories are included automatically, and a category can only be used by one slot.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
+								<?php esc_html_e( 'Each slot is a group the customer picks from — for example 2 items from Tops plus 1 item from Bottoms. Set the same minimum and maximum for an exact count, a minimum of 0 to make a slot optional, and allow repeats to let the same product be picked more than once. Simple and variable products can be picked; shoppers choose the variation in the picker. Child categories are included automatically, and a category can only be used by one slot.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
 							</p>
 
 							<script type="text/html" id="tmpl-glbbwc-slot-row">
@@ -369,7 +396,9 @@ class GLBBWC_Admin {
 									'__INDEX__',
 									array(
 										'categories' => array(),
-										'count'      => 1,
+										'min'        => 1,
+										'max'        => 1,
+										'repeat'     => false,
 									),
 									$terms
 								);
@@ -379,13 +408,46 @@ class GLBBWC_Admin {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row">
-						<label for="glbbwc-price"><?php esc_html_e( 'Bundle price', 'growthlab-bundle-builder-for-woocommerce' ); ?></label>
-					</th>
+					<th scope="row"><?php esc_html_e( 'Pricing', 'growthlab-bundle-builder-for-woocommerce' ); ?></th>
 					<td>
-						<input type="text" id="glbbwc-price" name="glbbwc_price" class="wc_input_price small-text" value="<?php echo esc_attr( wc_format_localized_price( $price ) ); ?>" />
-						<span class="description"><?php echo esc_html( get_woocommerce_currency_symbol() ); ?></span>
-						<p class="description"><?php esc_html_e( 'Flat price charged for the whole bundle, regardless of which products are picked.', 'growthlab-bundle-builder-for-woocommerce' ); ?></p>
+						<fieldset class="glbbwc-pricing" data-glbbwc-pricing>
+							<legend class="screen-reader-text"><?php esc_html_e( 'Pricing mode', 'growthlab-bundle-builder-for-woocommerce' ); ?></legend>
+							<?php foreach ( GLBBWC_Bundle::get_pricing_modes() as $value => $label ) : ?>
+								<label class="glbbwc-pricing__mode">
+									<input type="radio" name="glbbwc_pricing_mode" value="<?php echo esc_attr( $value ); ?>" <?php checked( $mode, $value ); ?> />
+									<?php echo esc_html( $label ); ?>
+								</label>
+							<?php endforeach; ?>
+
+							<p class="glbbwc-pricing__field" data-modes="fixed">
+								<label for="glbbwc-price"><?php esc_html_e( 'Bundle price', 'growthlab-bundle-builder-for-woocommerce' ); ?></label>
+								<input type="text" id="glbbwc-price" name="glbbwc_price" class="wc_input_price small-text" value="<?php echo esc_attr( wc_format_localized_price( $price ) ); ?>" />
+								<span class="description"><?php echo esc_html( get_woocommerce_currency_symbol() ); ?></span>
+								<span class="description glbbwc-pricing__help"><?php esc_html_e( 'One price for the whole bundle, whatever is picked — for example any 3 for 999.', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
+							</p>
+
+							<p class="glbbwc-pricing__field" data-modes="percent">
+								<label for="glbbwc-discount-percent"><?php esc_html_e( 'Percentage off', 'growthlab-bundle-builder-for-woocommerce' ); ?></label>
+								<input type="number" id="glbbwc-discount-percent" name="glbbwc_discount_percent" class="small-text" min="0" max="100" step="0.01" value="<?php echo esc_attr( GLBBWC_Bundle::PRICING_PERCENT === $mode ? (string) $discount : '' ); ?>" />
+								<span class="description">%</span>
+								<span class="description glbbwc-pricing__help"><?php esc_html_e( 'Taken off the total of the items the customer picks.', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
+							</p>
+
+							<p class="glbbwc-pricing__field" data-modes="fixed_off">
+								<label for="glbbwc-discount-amount"><?php esc_html_e( 'Amount off', 'growthlab-bundle-builder-for-woocommerce' ); ?></label>
+								<input type="text" id="glbbwc-discount-amount" name="glbbwc_discount_amount" class="wc_input_price small-text" value="<?php echo esc_attr( GLBBWC_Bundle::PRICING_FIXED_OFF === $mode ? wc_format_localized_price( $discount ) : '' ); ?>" />
+								<span class="description"><?php echo esc_html( get_woocommerce_currency_symbol() ); ?></span>
+								<span class="description glbbwc-pricing__help"><?php esc_html_e( 'Taken off the total of the items the customer picks. The bundle never costs less than zero.', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
+							</p>
+
+							<p class="description glbbwc-pricing__field" data-modes="sum">
+								<?php esc_html_e( 'The customer pays the normal price of each item they pick, with no bundle discount.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
+							</p>
+
+							<p class="description">
+								<?php esc_html_e( 'Bundles are never included in the automatic BOGO / tiered discount rules, so the two never stack. Coupons the customer enters still apply to the bundle price.', 'growthlab-bundle-builder-for-woocommerce' ); ?>
+							</p>
+						</fieldset>
 					</td>
 				</tr>
 				<tr>
@@ -415,7 +477,9 @@ class GLBBWC_Admin {
 	 */
 	protected function render_slot_row( $index, array $slot, array $terms ) {
 		$selected = isset( $slot['categories'] ) ? array_map( 'absint', (array) $slot['categories'] ) : array();
-		$count    = isset( $slot['count'] ) ? max( 1, (int) $slot['count'] ) : 1;
+		$max      = isset( $slot['max'] ) ? max( 1, (int) $slot['max'] ) : ( isset( $slot['count'] ) ? max( 1, (int) $slot['count'] ) : 1 );
+		$min      = isset( $slot['min'] ) ? max( 0, min( $max, (int) $slot['min'] ) ) : $max;
+		$repeat   = ! empty( $slot['repeat'] );
 		$field    = 'glbbwc_slots[' . $index . ']';
 		?>
 		<div class="glbbwc-slot">
@@ -440,18 +504,38 @@ class GLBBWC_Admin {
 				</select>
 			</label>
 
-			<label class="glbbwc-slot__field glbbwc-slot__field--count">
-				<span class="glbbwc-slot__label"><?php esc_html_e( 'Items to pick', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
-				<input
-					type="number"
-					name="<?php echo esc_attr( $field ); ?>[count]"
-					class="small-text glbbwc-slot__count"
-					min="1"
-					max="50"
-					step="1"
-					value="<?php echo esc_attr( (string) $count ); ?>"
-				/>
-			</label>
+			<span class="glbbwc-slot__rules">
+				<label class="glbbwc-slot__field glbbwc-slot__field--count">
+					<span class="glbbwc-slot__label"><?php esc_html_e( 'Minimum picks', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
+					<input
+						type="number"
+						name="<?php echo esc_attr( $field ); ?>[min]"
+						class="small-text glbbwc-slot__min"
+						min="0"
+						max="50"
+						step="1"
+						value="<?php echo esc_attr( (string) $min ); ?>"
+					/>
+				</label>
+
+				<label class="glbbwc-slot__field glbbwc-slot__field--count">
+					<span class="glbbwc-slot__label"><?php esc_html_e( 'Maximum picks', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
+					<input
+						type="number"
+						name="<?php echo esc_attr( $field ); ?>[max]"
+						class="small-text glbbwc-slot__max"
+						min="1"
+						max="50"
+						step="1"
+						value="<?php echo esc_attr( (string) $max ); ?>"
+					/>
+				</label>
+
+				<label class="glbbwc-slot__field glbbwc-slot__field--repeat">
+					<input type="checkbox" name="<?php echo esc_attr( $field ); ?>[repeat]" value="yes" <?php checked( $repeat ); ?> />
+					<?php esc_html_e( 'Allow the same product more than once', 'growthlab-bundle-builder-for-woocommerce' ); ?>
+				</label>
+			</span>
 
 			<button type="button" class="button-link glbbwc-slot__remove">
 				<?php esc_html_e( 'Remove', 'growthlab-bundle-builder-for-woocommerce' ); ?>
@@ -552,15 +636,27 @@ class GLBBWC_Admin {
 
 		foreach ( $slots as $slot ) {
 			$categories  = array_merge( $categories, $slot['categories'] );
-			$item_count += $slot['count'];
+			$item_count += isset( $slot['max'] ) ? (int) $slot['max'] : (int) $slot['count'];
 		}
 
 		$categories = array_values( array_unique( array_filter( $categories ) ) );
-		$item_count = min( 50, max( 0, $item_count ) );
+		$item_count = max( 0, $item_count );
 
 		$raw_price = isset( $_POST['glbbwc_price'] ) ? sanitize_text_field( wp_unslash( $_POST['glbbwc_price'] ) ) : '';
 		$price     = '' === $raw_price ? 0 : (float) wc_format_decimal( $raw_price );
 		$price     = max( 0, $price );
+
+		$mode = isset( $_POST['glbbwc_pricing_mode'] ) ? sanitize_key( wp_unslash( $_POST['glbbwc_pricing_mode'] ) ) : GLBBWC_Bundle::PRICING_FIXED;
+		$mode = array_key_exists( $mode, GLBBWC_Bundle::get_pricing_modes() ) ? $mode : GLBBWC_Bundle::PRICING_FIXED;
+
+		// Only the active mode's discount field is stored; the other is ignored.
+		$discount = 0.0;
+
+		if ( GLBBWC_Bundle::PRICING_PERCENT === $mode && isset( $_POST['glbbwc_discount_percent'] ) ) {
+			$discount = min( 100.0, max( 0.0, (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['glbbwc_discount_percent'] ) ) ) ) );
+		} elseif ( GLBBWC_Bundle::PRICING_FIXED_OFF === $mode && isset( $_POST['glbbwc_discount_amount'] ) ) {
+			$discount = max( 0.0, (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['glbbwc_discount_amount'] ) ) ) );
+		}
 
 		$active = isset( $_POST['glbbwc_active'] ) ? 'yes' : 'no';
 
@@ -590,6 +686,8 @@ class GLBBWC_Admin {
 		update_post_meta( $post_id, GLBBWC_Bundle::META_CATEGORIES, $categories );
 		update_post_meta( $post_id, GLBBWC_Bundle::META_ITEM_COUNT, $item_count );
 		update_post_meta( $post_id, GLBBWC_Bundle::META_PRICE, $price );
+		update_post_meta( $post_id, GLBBWC_Bundle::META_PRICING_MODE, $mode );
+		update_post_meta( $post_id, GLBBWC_Bundle::META_DISCOUNT, $discount );
 		update_post_meta( $post_id, GLBBWC_Bundle::META_ACTIVE, $active );
 		update_post_meta( $post_id, GLBBWC_Bundle::META_CATALOG_VISIBLE, $catalog_visible );
 		update_post_meta( $post_id, GLBBWC_Bundle::META_SHOP_CATEGORIES, $shop_categories );
@@ -674,15 +772,26 @@ class GLBBWC_Admin {
 				continue;
 			}
 
-			$count = isset( $row['count'] ) ? absint( $row['count'] ) : 0;
-			$count = min( 50, max( 1, $count ) );
+			// `count` is still accepted from older admin screens or integrations.
+			$legacy = isset( $row['count'] ) ? absint( $row['count'] ) : 1;
+			$max    = isset( $row['max'] ) && '' !== $row['max'] ? absint( $row['max'] ) : $legacy;
+			$min    = isset( $row['min'] ) && '' !== $row['min'] ? absint( $row['min'] ) : $max;
+
+			// A minimum above the maximum reads as "at least this many", so the
+			// maximum rises to meet it rather than the minimum being cut.
+			$max = min( GLBBWC_Bundle::MAX_SLOT_PICKS, max( 1, $max, $min ) );
+			$min = min( $max, $min );
 
 			$claimed = array_merge( $claimed, $categories );
 
 			$slots[] = array(
 				'id'         => 'slot-' . $index,
 				'categories' => $categories,
-				'count'      => $count,
+				'min'        => $min,
+				'max'        => $max,
+				'repeat'     => ! empty( $row['repeat'] ),
+				// Read by code written against 1.1–1.2.
+				'count'      => $max,
 			);
 
 			++$index;
@@ -716,6 +825,8 @@ class GLBBWC_Admin {
 				$new['glbbwc_items']      = __( 'Items', 'growthlab-bundle-builder-for-woocommerce' );
 				$new['glbbwc_price']      = __( 'Price', 'growthlab-bundle-builder-for-woocommerce' );
 				$new['glbbwc_stock']      = __( 'Available', 'growthlab-bundle-builder-for-woocommerce' );
+				$new['glbbwc_orders']     = __( 'Orders', 'growthlab-bundle-builder-for-woocommerce' );
+				$new['glbbwc_revenue']    = __( 'Revenue', 'growthlab-bundle-builder-for-woocommerce' );
 				$new['glbbwc_status']     = __( 'Status', 'growthlab-bundle-builder-for-woocommerce' );
 				$new['glbbwc_shortcode']  = __( 'Shortcode', 'growthlab-bundle-builder-for-woocommerce' );
 			}
@@ -756,21 +867,44 @@ class GLBBWC_Admin {
 
 			case 'glbbwc_items':
 				$slots = $bundle->get_slots();
+				$parts = array_map(
+					static function ( $slot ) {
+						return $slot['min'] === $slot['max'] ? (string) $slot['max'] : $slot['min'] . '–' . $slot['max'];
+					},
+					$slots
+				);
+				$min   = $bundle->get_min_total();
+				$max   = $bundle->get_max_total();
+				$total = $min === $max ? (string) $max : $min . '–' . $max;
 
 				if ( count( $slots ) > 1 ) {
 					// Show the split, e.g. "3 (2 + 1)", so multi-slot bundles read at a glance.
 					printf(
 						'%1$s <span class="glbbwc-slot-split">(%2$s)</span>',
-						esc_html( (string) $bundle->get_item_count() ),
-						esc_html( implode( ' + ', wp_list_pluck( $slots, 'count' ) ) )
+						esc_html( $total ),
+						esc_html( implode( ' + ', $parts ) )
 					);
 				} else {
-					echo esc_html( (string) $bundle->get_item_count() );
+					echo esc_html( $total );
 				}
 				break;
 
 			case 'glbbwc_price':
-				echo wp_kses_post( wc_price( $bundle->get_price() ) );
+				echo wp_kses_post( $bundle->get_price_html() );
+
+				if ( $bundle->has_dynamic_price() ) {
+					$modes = GLBBWC_Bundle::get_pricing_modes();
+
+					printf( '<br /><span class="description">%s</span>', esc_html( $modes[ $bundle->get_pricing_mode() ] ) );
+				}
+				break;
+
+			case 'glbbwc_orders':
+				echo esc_html( number_format_i18n( GLBBWC_Stats::instance()->get_bundle_stats( $bundle->get_id() )['orders'] ) );
+				break;
+
+			case 'glbbwc_revenue':
+				echo wp_kses_post( wc_price( GLBBWC_Stats::instance()->get_bundle_stats( $bundle->get_id() )['revenue'] ) );
 				break;
 
 			case 'glbbwc_stock':

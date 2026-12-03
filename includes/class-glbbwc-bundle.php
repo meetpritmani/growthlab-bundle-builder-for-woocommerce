@@ -68,12 +68,65 @@ class GLBBWC_Bundle {
 	/**
 	 * Category slots, added in 1.1.0.
 	 *
-	 * Stored as a list of `array( 'id', 'categories', 'count' )`. Bundles saved
-	 * before 1.1.0 have no value here and are represented by a single slot
-	 * derived from META_CATEGORIES + META_ITEM_COUNT, so they keep behaving
-	 * exactly as they did in 1.0.
+	 * Stored as a list of `array( 'id', 'categories', 'count' )`; since 1.3.0
+	 * each slot also carries `min`, `max` and `repeat`. Bundles saved before
+	 * 1.1.0 have no value here and are represented by a single slot derived
+	 * from META_CATEGORIES + META_ITEM_COUNT, so they keep behaving exactly as
+	 * they did in 1.0. A slot without `min`/`max` reads as min = max = count.
 	 */
 	const META_SLOTS = '_glbbwc_slots';
+
+	/**
+	 * Pricing mode, added in 1.3.0. One of the PRICING_* constants.
+	 *
+	 * Absent on bundles saved before 1.3.0, which read as PRICING_FIXED — the
+	 * only behaviour those versions had — so an upgrade never reprices a bundle.
+	 *
+	 * @since 1.3.0
+	 */
+	const META_PRICING_MODE = '_glbbwc_pricing_mode';
+
+	/**
+	 * Discount value for the percentage and amount-off modes, added in 1.3.0.
+	 *
+	 * @since 1.3.0
+	 */
+	const META_DISCOUNT = '_glbbwc_discount';
+
+	/**
+	 * Charge the sum of the picked items' own prices.
+	 *
+	 * @since 1.3.0
+	 */
+	const PRICING_SUM = 'sum';
+
+	/**
+	 * Charge one flat price whatever is picked (the 1.0–1.2 behaviour).
+	 *
+	 * @since 1.3.0
+	 */
+	const PRICING_FIXED = 'fixed';
+
+	/**
+	 * Charge the sum of the picked items less a percentage.
+	 *
+	 * @since 1.3.0
+	 */
+	const PRICING_PERCENT = 'percent';
+
+	/**
+	 * Charge the sum of the picked items less a fixed amount.
+	 *
+	 * @since 1.3.0
+	 */
+	const PRICING_FIXED_OFF = 'fixed_off';
+
+	/**
+	 * Most picks one slot may ask for.
+	 *
+	 * @since 1.3.0
+	 */
+	const MAX_SLOT_PICKS = 50;
 
 	/**
 	 * Meta key written on the hidden product pointing back at the bundle.
@@ -279,6 +332,67 @@ class GLBBWC_Bundle {
 	}
 
 	/**
+	 * Fewest picks the whole bundle requires (sum of slot minimums).
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return int
+	 */
+	public function get_min_total() {
+		return (int) array_sum( wp_list_pluck( $this->get_slots(), 'min' ) );
+	}
+
+	/**
+	 * Most picks the whole bundle allows (sum of slot maximums).
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return int
+	 */
+	public function get_max_total() {
+		return (int) array_sum( wp_list_pluck( $this->get_slots(), 'max' ) );
+	}
+
+	/**
+	 * Coerce one stored slot row into the canonical shape.
+	 *
+	 * Rows written before 1.3.0 have only `count`, which becomes an exact
+	 * requirement (min = max = count) with no repeats — the old behaviour.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array  $slot       Raw slot row.
+	 * @param string $default_id ID to use when the row carries none.
+	 *
+	 * @return array|null Null when the row is unusable.
+	 */
+	public static function normalise_slot( array $slot, $default_id ) {
+		$categories = isset( $slot['categories'] ) ? (array) $slot['categories'] : array();
+		$categories = array_values( array_unique( array_filter( array_map( 'absint', $categories ) ) ) );
+		$count      = isset( $slot['count'] ) ? (int) $slot['count'] : 0;
+		$has_range  = isset( $slot['min'] ) || isset( $slot['max'] );
+		$max        = $has_range && isset( $slot['max'] ) ? (int) $slot['max'] : $count;
+		$min        = $has_range && isset( $slot['min'] ) ? (int) $slot['min'] : $max;
+
+		if ( ! $categories || $max < 1 ) {
+			return null;
+		}
+
+		$max = min( self::MAX_SLOT_PICKS, $max );
+		$min = min( $max, max( 0, $min ) );
+
+		return array(
+			'id'         => isset( $slot['id'] ) && '' !== $slot['id'] ? sanitize_key( $slot['id'] ) : $default_id,
+			'categories' => $categories,
+			'min'        => $min,
+			'max'        => $max,
+			'repeat'     => ! empty( $slot['repeat'] ),
+			// Kept for code written against 1.1–1.2, which read an exact count.
+			'count'      => $max,
+		);
+	}
+
+	/**
 	 * The bundle's category slots.
 	 *
 	 * Always returns at least one slot for a configured bundle. Bundles saved
@@ -287,8 +401,9 @@ class GLBBWC_Bundle {
 	 * categories still lets the customer pick freely across all of them.
 	 *
 	 * @since 1.1.0
+	 * @since 1.3.0 Slots carry `min`, `max` and `repeat`; `count` equals `max`.
 	 *
-	 * @return array[] List of `array( 'id', 'categories', 'count', 'label' )`.
+	 * @return array[] List of `array( 'id', 'categories', 'min', 'max', 'repeat', 'count', 'label' )`.
 	 */
 	public function get_slots() {
 		$raw   = get_post_meta( $this->id, self::META_SLOTS, true );
@@ -298,40 +413,31 @@ class GLBBWC_Bundle {
 			$index = 0;
 
 			foreach ( $raw as $slot ) {
-				if ( ! is_array( $slot ) ) {
+				$slot = is_array( $slot ) ? self::normalise_slot( $slot, 'slot-' . $index ) : null;
+
+				if ( ! $slot ) {
 					continue;
 				}
 
-				$categories = isset( $slot['categories'] ) ? (array) $slot['categories'] : array();
-				$categories = array_values( array_unique( array_filter( array_map( 'absint', $categories ) ) ) );
-				$count      = isset( $slot['count'] ) ? (int) $slot['count'] : 0;
-
-				if ( ! $categories || $count < 1 ) {
-					continue;
-				}
-
-				$slots[] = array(
-					'id'         => isset( $slot['id'] ) && '' !== $slot['id'] ? sanitize_key( $slot['id'] ) : 'slot-' . $index,
-					'categories' => $categories,
-					'count'      => $count,
-					'label'      => $this->build_slot_label( $categories ),
-				);
+				$slot['label'] = $this->build_slot_label( $slot['categories'] );
+				$slots[]       = $slot;
 
 				++$index;
 			}
 		}
 
 		if ( ! $slots ) {
-			$categories = $this->get_category_ids();
-			$count      = $this->get_item_count();
+			$slot = self::normalise_slot(
+				array(
+					'categories' => $this->get_category_ids(),
+					'count'      => $this->get_item_count(),
+				),
+				'slot-0'
+			);
 
-			if ( $categories && $count > 0 ) {
-				$slots[] = array(
-					'id'         => 'slot-0',
-					'categories' => $categories,
-					'count'      => $count,
-					'label'      => $this->build_slot_label( $categories ),
-				);
+			if ( $slot ) {
+				$slot['label'] = $this->build_slot_label( $slot['categories'] );
+				$slots[]       = $slot;
 			}
 		}
 
@@ -450,12 +556,232 @@ class GLBBWC_Bundle {
 	}
 
 	/**
+	 * Every pricing mode, keyed by mode, with its admin label.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return array<string,string>
+	 */
+	public static function get_pricing_modes() {
+		return array(
+			self::PRICING_FIXED     => __( 'Fixed bundle price', 'growthlab-bundle-builder-for-woocommerce' ),
+			self::PRICING_SUM       => __( 'Sum of picked items', 'growthlab-bundle-builder-for-woocommerce' ),
+			self::PRICING_PERCENT   => __( 'Percentage off the picked items', 'growthlab-bundle-builder-for-woocommerce' ),
+			self::PRICING_FIXED_OFF => __( 'Fixed amount off the picked items', 'growthlab-bundle-builder-for-woocommerce' ),
+		);
+	}
+
+	/**
+	 * How this bundle is priced.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return string One of the PRICING_* constants.
+	 */
+	public function get_pricing_mode() {
+		$mode = (string) get_post_meta( $this->id, self::META_PRICING_MODE, true );
+
+		if ( ! array_key_exists( $mode, self::get_pricing_modes() ) ) {
+			$mode = self::PRICING_FIXED;
+		}
+
+		/**
+		 * Filter a bundle's pricing mode.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param string        $mode   Pricing mode.
+		 * @param GLBBWC_Bundle $bundle Bundle instance.
+		 */
+		$mode = (string) apply_filters( 'glbbwc_bundle_pricing_mode', $mode, $this );
+
+		return array_key_exists( $mode, self::get_pricing_modes() ) ? $mode : self::PRICING_FIXED;
+	}
+
+	/**
+	 * Discount used by the percentage and amount-off modes.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return float Percentage (0–100) or amount (≥ 0), depending on the mode.
+	 */
+	public function get_discount_value() {
+		$value = max( 0.0, (float) get_post_meta( $this->id, self::META_DISCOUNT, true ) );
+
+		if ( self::PRICING_PERCENT === $this->get_pricing_mode() ) {
+			$value = min( 100.0, $value );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Whether the price depends on what the shopper picks.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return bool
+	 */
+	public function has_dynamic_price() {
+		return self::PRICING_FIXED !== $this->get_pricing_mode();
+	}
+
+	/**
+	 * Apply the bundle's pricing mode to the sum of the picked items.
+	 *
+	 * This is step 2 of the order of operations documented in DEV-NOTES.md: the
+	 * component sum comes in, the bundle price goes out, and BOGO rules never
+	 * touch bundle lines afterwards.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param float $component_sum Sum of the picked items' prices.
+	 *
+	 * @return float Bundle price, rounded to the store's decimals.
+	 */
+	public function calculate_price( $component_sum ) {
+		$sum = max( 0.0, (float) $component_sum );
+
+		switch ( $this->get_pricing_mode() ) {
+			case self::PRICING_SUM:
+				$price = $sum;
+				break;
+
+			case self::PRICING_PERCENT:
+				$price = $sum * ( 1 - $this->get_discount_value() / 100 );
+				break;
+
+			case self::PRICING_FIXED_OFF:
+				$price = max( 0.0, $sum - $this->get_discount_value() );
+				break;
+
+			default:
+				$price = $this->get_price();
+		}
+
+		$price = round( max( 0.0, (float) $price ), wc_get_price_decimals() );
+
+		/**
+		 * Filter the bundle price worked out for a selection.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param float         $price         Bundle price.
+		 * @param float         $component_sum Sum of the picked items' prices.
+		 * @param GLBBWC_Bundle $bundle        Bundle instance.
+		 */
+		return (float) apply_filters( 'glbbwc_bundle_calculated_price', $price, $sum, $this );
+	}
+
+	/**
+	 * Sum of the picked items' own prices.
+	 *
+	 * Uses each unit's active price (sale prices included), in the same tax
+	 * basis the store enters prices in, so it is directly comparable with the
+	 * price WooCommerce charges for that unit on its own.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array[] $items Normalised selection items.
+	 *
+	 * @return float
+	 */
+	public function get_component_sum( array $items ) {
+		$sum = 0.0;
+
+		foreach ( $items as $item ) {
+			$unit = wc_get_product( GLBBWC_Selection::unit_id( $item ) );
+
+			if ( $unit instanceof WC_Product ) {
+				$sum += (float) $unit->get_price() * (int) $item['qty'];
+			}
+		}
+
+		return round( $sum, wc_get_price_decimals() );
+	}
+
+	/**
+	 * Lowest price the bundle can currently be bought for.
+	 *
+	 * Used for the catalog listing and the "From" price of dynamic modes:
+	 * the cheapest units filling every slot minimum (or the single cheapest unit
+	 * when every slot is optional), run through the pricing mode.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return float
+	 */
+	public function get_from_price() {
+		if ( ! $this->has_dynamic_price() ) {
+			return $this->get_price();
+		}
+
+		$total    = 0.0;
+		$cheapest = null;
+
+		foreach ( $this->get_slots() as $slot ) {
+			$prices = array();
+
+			foreach ( $this->get_eligible_products( $slot['id'] ) as $product ) {
+				$price = $product->is_type( 'variable' ) ? $product->get_variation_price( 'min' ) : $product->get_price();
+
+				if ( '' !== $price && null !== $price ) {
+					$prices[] = (float) $price;
+				}
+			}
+
+			if ( ! $prices ) {
+				continue;
+			}
+
+			sort( $prices, SORT_NUMERIC );
+
+			$cheapest = null === $cheapest ? $prices[0] : min( $cheapest, $prices[0] );
+
+			if ( $slot['min'] < 1 ) {
+				continue;
+			}
+
+			$total += $slot['repeat']
+				? $prices[0] * $slot['min']
+				: array_sum( array_slice( $prices, 0, $slot['min'] ) );
+		}
+
+		if ( 0 === $this->get_min_total() && null !== $cheapest ) {
+			$total = $cheapest;
+		}
+
+		return $this->calculate_price( $total );
+	}
+
+	/**
+	 * Formatted price for the bundle page and catalog.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return string HTML.
+	 */
+	public function get_price_html() {
+		$price = wc_price( $this->get_from_price() );
+
+		if ( ! $this->has_dynamic_price() ) {
+			return $price;
+		}
+
+		/* translators: %s: lowest possible bundle price. */
+		return sprintf( __( 'From %s', 'growthlab-bundle-builder-for-woocommerce' ), $price );
+	}
+
+	/**
 	 * Whether the bundle has everything it needs to be rendered and purchased.
+	 *
+	 * @since 1.3.0 Reads the slots rather than the legacy item count, so a bundle
+	 *              made only of optional slots still counts as configured.
 	 *
 	 * @return bool
 	 */
 	public function is_configured() {
-		return $this->exists() && $this->get_item_count() > 0 && $this->get_category_ids() && $this->get_price() >= 0;
+		return $this->exists() && $this->get_slots() && $this->get_max_total() > 0 && $this->get_price() >= 0;
 	}
 
 	/**
@@ -490,51 +816,152 @@ class GLBBWC_Bundle {
 	 * @return string
 	 */
 	public function get_summary() {
-		// wc_price() returns markup with HTML-encoded currency symbols; decode so
-		// the caller can escape the finished string exactly once.
-		$price = html_entity_decode(
-			wp_strip_all_tags( wc_price( $this->get_price() ) ),
-			ENT_QUOTES,
-			get_bloginfo( 'charset' )
-		);
-
 		$slots = $this->get_slots();
+		$mode  = $this->get_pricing_mode();
+		$price = self::plain_price( $this->get_price() );
 
-		if ( count( $slots ) > 1 ) {
-			$parts = array();
-
-			foreach ( $slots as $slot ) {
-				$parts[] = sprintf(
-					/* translators: 1: number of items, 2: category name. */
-					__( '%1$d from %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
-					$slot['count'],
-					$slot['label']
-				);
-			}
-
+		// The exact 1.0–1.2 sentence for the case those versions supported, so
+		// existing translations keep applying.
+		if ( 1 === count( $slots ) && self::PRICING_FIXED === $mode && $slots[0]['min'] === $slots[0]['max'] ) {
 			return sprintf(
-				/* translators: 1: per-slot breakdown such as "2 from Tops, 1 from Bottoms", 2: formatted bundle price. */
-				__( 'Pick %1$s for %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
-				implode( ', ', $parts ),
+				/* translators: 1: number of items to pick, 2: formatted bundle price. */
+				__( 'Pick any %1$d for %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
+				$slots[0]['max'],
 				$price
 			);
 		}
 
-		return sprintf(
-			/* translators: 1: number of items to pick, 2: formatted bundle price. */
-			__( 'Pick any %1$d for %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
-			$this->get_item_count(),
-			$price
-		);
+		$parts = array();
+
+		foreach ( $slots as $slot ) {
+			$parts[] = count( $slots ) > 1 ? self::describe_slot_rule( $slot ) : self::describe_single_slot_rule( $slot );
+		}
+
+		$rules = implode( ', ', $parts );
+
+		switch ( $mode ) {
+			case self::PRICING_SUM:
+				/* translators: %s: pick rules such as "2 from Tops, 1 from Bottoms". */
+				return sprintf( __( 'Pick %s', 'growthlab-bundle-builder-for-woocommerce' ), $rules );
+
+			case self::PRICING_PERCENT:
+			case self::PRICING_FIXED_OFF:
+				$saving = self::PRICING_PERCENT === $mode
+					? wc_format_localized_decimal( (string) (float) $this->get_discount_value() ) . '%'
+					: self::plain_price( $this->get_discount_value() );
+
+				return sprintf(
+					/* translators: 1: pick rules such as "2 from Tops, 1 from Bottoms", 2: saving such as "10%" or "₹100". */
+					__( 'Pick %1$s and save %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
+					$rules,
+					$saving
+				);
+
+			default:
+				return sprintf(
+					/* translators: 1: per-slot breakdown such as "2 from Tops, 1 from Bottoms", 2: formatted bundle price. */
+					__( 'Pick %1$s for %2$s', 'growthlab-bundle-builder-for-woocommerce' ),
+					$rules,
+					$price
+				);
+		}
+	}
+
+	/**
+	 * A price as plain text, ready to be escaped once by the caller.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param float $amount Amount.
+	 *
+	 * @return string
+	 */
+	public static function plain_price( $amount ) {
+		// wc_price() returns markup with HTML-encoded currency symbols; decode so
+		// the caller can escape the finished string exactly once.
+		return html_entity_decode( wp_strip_all_tags( wc_price( $amount ) ), ENT_QUOTES, get_bloginfo( 'charset' ) );
+	}
+
+	/**
+	 * Pick rule for one slot of a multi-slot bundle, e.g. "1–2 from Tops".
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $slot Slot.
+	 *
+	 * @return string
+	 */
+	public static function describe_slot_rule( array $slot ) {
+		if ( $slot['min'] === $slot['max'] ) {
+			/* translators: 1: number of items, 2: category name. */
+			return sprintf( __( '%1$d from %2$s', 'growthlab-bundle-builder-for-woocommerce' ), $slot['max'], $slot['label'] );
+		}
+
+		if ( 0 === $slot['min'] ) {
+			/* translators: 1: maximum number of items, 2: category name. */
+			return sprintf( __( 'up to %1$d from %2$s', 'growthlab-bundle-builder-for-woocommerce' ), $slot['max'], $slot['label'] );
+		}
+
+		/* translators: 1: minimum number of items, 2: maximum number of items, 3: category name. */
+		return sprintf( __( '%1$d–%2$d from %3$s', 'growthlab-bundle-builder-for-woocommerce' ), $slot['min'], $slot['max'], $slot['label'] );
+	}
+
+	/**
+	 * Pick rule for a single-slot bundle, e.g. "any 3" or "2–4 items".
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $slot Slot.
+	 *
+	 * @return string
+	 */
+	public static function describe_single_slot_rule( array $slot ) {
+		if ( $slot['min'] === $slot['max'] ) {
+			/* translators: %d: number of items. */
+			return sprintf( __( 'any %d', 'growthlab-bundle-builder-for-woocommerce' ), $slot['max'] );
+		}
+
+		if ( 0 === $slot['min'] ) {
+			/* translators: %d: maximum number of items. */
+			return sprintf( __( 'up to %d items', 'growthlab-bundle-builder-for-woocommerce' ), $slot['max'] );
+		}
+
+		/* translators: 1: minimum number of items, 2: maximum number of items. */
+		return sprintf( __( '%1$d–%2$d items', 'growthlab-bundle-builder-for-woocommerce' ), $slot['min'], $slot['max'] );
+	}
+
+	/**
+	 * Product types a customer may pick.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param GLBBWC_Bundle|null $bundle Bundle being queried, if any.
+	 *
+	 * @return string[] Product type slugs.
+	 */
+	public static function get_supported_product_types( $bundle = null ) {
+		/**
+		 * Filter the product types a bundle may draw on.
+		 *
+		 * Only types the picker knows how to render are safe to add here.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param string[]           $types  Product type slugs.
+		 * @param GLBBWC_Bundle|null $bundle Bundle instance.
+		 */
+		return array_values( array_intersect( (array) apply_filters( 'glbbwc_bundle_product_types', array( 'simple', 'variable' ), $bundle ), array( 'simple', 'variable' ) ) );
 	}
 
 	/**
 	 * IDs of products a customer may choose from.
 	 *
-	 * Simple, purchasable, published, in-stock products in the bundle's source
-	 * categories (child categories included).
+	 * Simple and variable, purchasable, published, in-stock products in the
+	 * bundle's source categories (child categories included). A variable
+	 * product is in stock when at least one of its variations is.
 	 *
 	 * @since 1.1.0 Accepts an optional slot ID to narrow the result to one slot.
+	 * @since 1.3.0 Includes variable products.
 	 *
 	 * @param string|null $slot_id Slot to scope to, or null for every category
 	 *                             the bundle draws from.
@@ -605,7 +1032,7 @@ class GLBBWC_Bundle {
 				array(
 					'taxonomy' => 'product_type',
 					'field'    => 'slug',
-					'terms'    => array( 'simple' ),
+					'terms'    => self::get_supported_product_types( $this ),
 				),
 				array(
 					'taxonomy' => 'product_visibility',
@@ -760,6 +1187,12 @@ class GLBBWC_Bundle {
 	 * `sum( min( stock, K ) ) >= K * N` across the slot's products — monotonic
 	 * in `K`, so the largest workable `K` is found by binary search.
 	 *
+	 * Since 1.3.0 the requirement is the slot's *minimum* (an optional slot never
+	 * limits the bundle), a variable product's supply is the pooled stock of its
+	 * variations, and a slot that allows repeats lets one product supply up to
+	 * `needed` units per bundle instead of one. With repeats off and min = max
+	 * this reduces exactly to the 1.2 calculation.
+	 *
 	 * @since 1.2.0
 	 *
 	 * @param array $slot Slot definition.
@@ -767,26 +1200,31 @@ class GLBBWC_Bundle {
 	 * @return int|null Bundles this slot supports, or null when unlimited.
 	 */
 	protected function get_slot_buildable_quantity( array $slot ) {
-		$needed    = max( 1, (int) $slot['count'] );
+		$needed = (int) $slot['min'];
+
+		if ( $needed < 1 ) {
+			return null;
+		}
+
+		$cap       = ! empty( $slot['repeat'] ) ? $needed : 1;
 		$unlimited = 0;
 		$stocks    = array();
 
 		foreach ( $this->get_eligible_products( $slot['id'] ) as $product ) {
-			// Backorders make a managed product effectively bottomless too.
-			if ( ! $product->managing_stock() || $product->backorders_allowed() ) {
+			$supply = self::get_product_supply( $product );
+
+			if ( null === $supply ) {
 				++$unlimited;
 				continue;
 			}
 
-			$quantity = (int) $product->get_stock_quantity();
-
-			if ( $quantity > 0 ) {
-				$stocks[] = $quantity;
+			if ( $supply > 0 ) {
+				$stocks[] = $supply;
 			}
 		}
 
 		// Enough bottomless products to fill the slot outright.
-		if ( $unlimited >= $needed ) {
+		if ( $unlimited * $cap >= $needed ) {
 			return null;
 		}
 
@@ -795,17 +1233,17 @@ class GLBBWC_Bundle {
 		}
 
 		/*
-		 * Each bundle needs `needed - unlimited` units from the finite pool and
-		 * no product may contribute twice to the same bundle, so total finite
-		 * stock divided by that shortfall bounds the search from above.
+		 * Each bundle needs `needed - unlimited * cap` units from the finite
+		 * pool, so total finite stock divided by that shortfall bounds the
+		 * search from above.
 		 */
-		$high = (int) floor( array_sum( $stocks ) / ( $needed - $unlimited ) );
+		$high = (int) floor( array_sum( $stocks ) / ( $needed - $unlimited * $cap ) );
 		$low  = 0;
 
 		while ( $low < $high ) {
 			$mid = (int) ceil( ( $low + $high + 1 ) / 2 );
 
-			if ( $this->slot_supports_quantity( $stocks, $unlimited, $needed, $mid ) ) {
+			if ( $this->slot_supports_quantity( $stocks, $unlimited, $needed, $mid, $cap ) ) {
 				$low = $mid;
 			} else {
 				$high = $mid - 1;
@@ -816,27 +1254,69 @@ class GLBBWC_Bundle {
 	}
 
 	/**
+	 * Units of a product available for bundles.
+	 *
+	 * For a variable product this pools its purchasable, in-stock variations;
+	 * variations whose stock is managed by the parent share one pool, counted
+	 * once. Unmanaged stock or backorders anywhere make the product bottomless.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WC_Product $product Simple or variable product.
+	 *
+	 * @return int|null Units available, or null when unlimited.
+	 */
+	public static function get_product_supply( WC_Product $product ) {
+		$units = $product->is_type( 'variable' ) ? array() : array( $product );
+
+		if ( $product->is_type( 'variable' ) ) {
+			foreach ( $product->get_children() as $child_id ) {
+				$variation = wc_get_product( $child_id );
+
+				if ( $variation instanceof WC_Product_Variation && 'publish' === $variation->get_status() && $variation->is_purchasable() && $variation->is_in_stock() ) {
+					$units[] = $variation;
+				}
+			}
+		}
+
+		$pools = array();
+
+		foreach ( $units as $unit ) {
+			// Backorders make a managed product effectively bottomless too.
+			if ( ! $unit->managing_stock() || $unit->backorders_allowed() ) {
+				return null;
+			}
+
+			$pools[ $unit->get_stock_managed_by_id() ] = max( 0, (int) $unit->get_stock_quantity() );
+		}
+
+		return (int) array_sum( $pools );
+	}
+
+	/**
 	 * Whether a slot's stock can fill a given number of bundles.
 	 *
 	 * @since 1.2.0
+	 * @since 1.3.0 Added `$cap`, the most units one product may give a bundle.
 	 *
 	 * @param int[] $stocks    Stock quantity of each finite-stock product.
 	 * @param int   $unlimited How many products carry unlimited stock.
 	 * @param int   $needed    Items the slot asks for per bundle.
 	 * @param int   $quantity  Bundles to test for.
+	 * @param int   $cap       Units one product may contribute per bundle.
 	 *
 	 * @return bool
 	 */
-	protected function slot_supports_quantity( array $stocks, $unlimited, $needed, $quantity ) {
+	protected function slot_supports_quantity( array $stocks, $unlimited, $needed, $quantity, $cap = 1 ) {
 		if ( $quantity < 1 ) {
 			return true;
 		}
 
-		// Each unlimited product can supply one unit to every bundle.
-		$supply = $unlimited * $quantity;
+		// Each unlimited product can supply `cap` units to every bundle.
+		$supply = $unlimited * $cap * $quantity;
 
 		foreach ( $stocks as $stock ) {
-			$supply += min( $stock, $quantity );
+			$supply += min( $stock, $cap * $quantity );
 
 			// Short-circuit once the requirement is met on large catalogs.
 			if ( $supply >= $quantity * $needed ) {
@@ -890,14 +1370,32 @@ class GLBBWC_Bundle {
 
 		$this->flush_stock_cache();
 
-		$status = $this->is_in_stock() ? 'instock' : 'outofstock';
+		$status         = $this->is_in_stock() ? 'instock' : 'outofstock';
+		$status_changed = $product->get_stock_status() !== $status;
+		$price_changed  = false;
 
-		if ( $product->get_stock_status() === $status ) {
+		// A dynamic bundle's "From" price moves when its cheapest component
+		// sells out, so it is refreshed on the same trigger as the status.
+		if ( $this->has_dynamic_price() ) {
+			$from = wc_format_decimal( $this->get_from_price(), wc_get_price_decimals() );
+
+			if ( (string) $product->get_regular_price() !== (string) $from ) {
+				$product->set_regular_price( $from );
+				$product->set_price( $from );
+				$price_changed = true;
+			}
+		}
+
+		if ( ! $status_changed && ! $price_changed ) {
 			return;
 		}
 
 		$product->set_stock_status( $status );
 		$product->save();
+
+		if ( ! $status_changed ) {
+			return;
+		}
 
 		/**
 		 * Fires when a bundle's derived stock status changes.
@@ -924,6 +1422,11 @@ class GLBBWC_Bundle {
 	 */
 	public static function get_bundle_ids_using_product( $product_id ) {
 		$product_id = absint( $product_id );
+
+		// Variations carry no categories of their own; their parent does.
+		if ( $product_id && 'product_variation' === get_post_type( $product_id ) ) {
+			$product_id = (int) wp_get_post_parent_id( $product_id );
+		}
 
 		// A bundle's own product is never a component of anything.
 		if ( ! $product_id || get_post_meta( $product_id, self::PRODUCT_META_BUNDLE_ID, true ) ) {
@@ -986,9 +1489,14 @@ class GLBBWC_Bundle {
 	 *
 	 * Never trusts the browser: re-checks count, category membership, and stock.
 	 *
+	 * Kept for callers written against 1.0–1.2, which hold a flat list of
+	 * product IDs. The selection is converted to items and checked by
+	 * validate_items(), which applies every 1.3.0 rule as well.
+	 *
 	 * @since 1.1.0 Accepts an optional slot map so multi-slot bundles are checked
 	 *              slot by slot. Omit it and the map is derived from the IDs,
 	 *              which keeps 1.0 callers and pre-1.1 cart items working.
+	 * @since 1.3.0 Delegates to validate_items().
 	 *
 	 * @param int[]      $product_ids Selected product IDs.
 	 * @param int        $quantity    How many copies of the bundle.
@@ -997,9 +1505,31 @@ class GLBBWC_Bundle {
 	 * @return true|WP_Error True when the selection is purchasable.
 	 */
 	public function validate_selection( array $product_ids, $quantity = 1, $slot_map = null ) {
-		$quantity    = max( 1, (int) $quantity );
 		$product_ids = array_values( array_unique( array_filter( array_map( 'absint', $product_ids ) ) ) );
-		$error       = new WP_Error();
+		$slot_map    = null === $slot_map ? $this->derive_slot_map( $product_ids ) : $this->normalise_slot_map( $slot_map );
+
+		return $this->validate_items( GLBBWC_Selection::items_from_ids( $product_ids, null === $slot_map ? array() : $slot_map ), $quantity );
+	}
+
+	/**
+	 * Validate a selection of items before it may enter (or stay in) the cart.
+	 *
+	 * The single authority on what may be bought: every add to cart, every cart
+	 * and checkout load, every bundle edit and every "order again" runs through
+	 * here. Nothing the browser sends — slot, variation, attributes, quantity —
+	 * is taken on trust.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array[] $items    Selection items (normalised here).
+	 * @param int     $quantity How many copies of the bundle.
+	 *
+	 * @return true|WP_Error True when the selection is purchasable.
+	 */
+	public function validate_items( array $items, $quantity = 1 ) {
+		$quantity = max( 1, (int) $quantity );
+		$items    = GLBBWC_Selection::normalise_items( $items );
+		$error    = new WP_Error();
 
 		if ( ! $this->is_configured() ) {
 			$error->add( 'glbbwc_not_configured', __( 'This bundle is not fully configured yet.', 'growthlab-bundle-builder-for-woocommerce' ) );
@@ -1035,122 +1565,12 @@ class GLBBWC_Bundle {
 			);
 		}
 
-		$slots    = $this->get_slots();
-		$is_multi = count( $slots ) > 1;
-
-		if ( null === $slot_map ) {
-			$slot_map = $this->derive_slot_map( $product_ids );
-		} else {
-			$slot_map = $this->normalise_slot_map( $slot_map );
-		}
-
-		if ( ! $error->has_errors() && null === $slot_map ) {
-			$error->add(
-				'glbbwc_slot_unassignable',
-				__( 'Some of the selected products do not fit this bundle. Please refresh and pick again.', 'growthlab-bundle-builder-for-woocommerce' )
-			);
-		}
-
 		if ( ! $error->has_errors() ) {
-			// Anything the map could not place belongs to no slot at all.
-			$mapped = array();
-
-			foreach ( $slot_map as $picked ) {
-				$mapped = array_merge( $mapped, $picked );
-			}
-
-			foreach ( array_diff( $product_ids, $mapped ) as $stray_id ) {
-				$stray = wc_get_product( $stray_id );
-
-				$error->add(
-					'glbbwc_not_eligible',
-					sprintf(
-						/* translators: %s: product name. */
-						__( '"%s" is no longer part of this bundle. Please refresh and pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
-						$stray instanceof WC_Product ? $stray->get_name() : (string) $stray_id
-					)
-				);
-			}
+			$this->check_items( $items, $quantity, $error );
 		}
 
-		if ( ! $error->has_errors() ) {
-			foreach ( $slots as $slot ) {
-				$picked   = isset( $slot_map[ $slot['id'] ] ) ? $slot_map[ $slot['id'] ] : array();
-				$eligible = $this->get_eligible_product_ids( $slot['id'] );
-
-				if ( count( $picked ) !== $slot['count'] ) {
-					$error->add(
-						'glbbwc_wrong_count',
-						$is_multi
-							? sprintf(
-								/* translators: 1: required item count, 2: slot name, 3: selected item count. */
-								_n(
-									'Please select exactly %1$d item from %2$s — you selected %3$d.',
-									'Please select exactly %1$d items from %2$s — you selected %3$d.',
-									$slot['count'],
-									'growthlab-bundle-builder-for-woocommerce'
-								),
-								$slot['count'],
-								$slot['label'],
-								count( $picked )
-							)
-							: sprintf(
-								/* translators: 1: required item count, 2: selected item count. */
-								__( 'Please select exactly %1$d items — you selected %2$d.', 'growthlab-bundle-builder-for-woocommerce' ),
-								$slot['count'],
-								count( $picked )
-							)
-					);
-
-					continue;
-				}
-
-				foreach ( $picked as $product_id ) {
-					$product = wc_get_product( $product_id );
-
-					if ( ! $product instanceof WC_Product ) {
-						$error->add( 'glbbwc_missing_product', __( 'One of the selected products no longer exists. Please refresh and try again.', 'growthlab-bundle-builder-for-woocommerce' ) );
-						continue;
-					}
-
-					if ( ! in_array( $product_id, $eligible, true ) ) {
-						$error->add(
-							'glbbwc_not_eligible',
-							sprintf(
-								/* translators: %s: product name. */
-								__( '"%s" is no longer part of this bundle. Please refresh and pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
-								$product->get_name()
-							)
-						);
-						continue;
-					}
-
-					if ( ! $product->is_in_stock() ) {
-						$error->add(
-							'glbbwc_out_of_stock',
-							sprintf(
-								/* translators: %s: product name. */
-								__( '"%s" just went out of stock. Please pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
-								$product->get_name()
-							)
-						);
-						continue;
-					}
-
-					if ( ! $product->has_enough_stock( $quantity ) ) {
-						$error->add(
-							'glbbwc_insufficient_stock',
-							sprintf(
-								/* translators: 1: product name, 2: quantity in stock. */
-								__( 'There is not enough stock of "%1$s" (%2$s available) for this many bundles.', 'growthlab-bundle-builder-for-woocommerce' ),
-								$product->get_name(),
-								wc_format_stock_quantity_for_display( (float) $product->get_stock_quantity(), $product )
-							)
-						);
-					}
-				}
-			}
-		}
+		$product_ids = GLBBWC_Selection::unit_ids( $items );
+		$slot_map    = GLBBWC_Selection::slot_map( $items );
 
 		/**
 		 * Filter the validation result for a bundle selection.
@@ -1160,15 +1580,288 @@ class GLBBWC_Bundle {
 		 * @since 1.0.0
 		 * @since 1.1.0 Added the `$slot_map` argument.
 		 *
-		 * @param WP_Error   $error       Accumulated errors (may be empty).
-		 * @param int[]      $product_ids Selected product IDs.
-		 * @param int        $quantity    Bundle quantity.
+		 * @param WP_Error      $error       Accumulated errors (may be empty).
+		 * @param int[]         $product_ids Selected product (or variation) IDs.
+		 * @param int           $quantity    Bundle quantity.
 		 * @param GLBBWC_Bundle $bundle      Bundle instance.
-		 * @param array|null $slot_map    Selection grouped by slot ID.
+		 * @param array|null    $slot_map    Selection grouped by slot ID.
 		 */
 		$error = apply_filters( 'glbbwc_validate_bundle_selection', $error, $product_ids, $quantity, $this, $slot_map );
 
+		/**
+		 * Filter the validation result for a bundle selection, with full items.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param WP_Error      $error    Accumulated errors (may be empty).
+		 * @param array[]       $items    Normalised selection items.
+		 * @param int           $quantity Bundle quantity.
+		 * @param GLBBWC_Bundle $bundle   Bundle instance.
+		 */
+		$error = apply_filters( 'glbbwc_validate_bundle_items', $error, $items, $quantity, $this );
+
 		return ( $error instanceof WP_Error && $error->has_errors() ) ? $error : true;
+	}
+
+	/**
+	 * Apply the per-item and per-slot rules, adding to `$error`.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array[]  $items    Normalised items.
+	 * @param int      $quantity Bundle quantity.
+	 * @param WP_Error $error    Error collector.
+	 *
+	 * @return void
+	 */
+	protected function check_items( array $items, $quantity, WP_Error $error ) {
+		$slots    = array();
+		$eligible = array();
+		$counts   = array();
+		$seen     = array();
+		$demand   = array();
+
+		foreach ( $this->get_slots() as $slot ) {
+			$slots[ $slot['id'] ]  = $slot;
+			$counts[ $slot['id'] ] = 0;
+		}
+
+		foreach ( $items as $item ) {
+			$slot    = isset( $slots[ $item['slot'] ] ) ? $slots[ $item['slot'] ] : null;
+			$product = wc_get_product( $item['product_id'] );
+
+			if ( ! $product instanceof WC_Product ) {
+				$error->add( 'glbbwc_missing_product', __( 'One of the selected products no longer exists. Please refresh and try again.', 'growthlab-bundle-builder-for-woocommerce' ) );
+				continue;
+			}
+
+			if ( ! $slot ) {
+				$error->add(
+					'glbbwc_slot_unassignable',
+					__( 'Some of the selected products do not fit this bundle. Please refresh and pick again.', 'growthlab-bundle-builder-for-woocommerce' )
+				);
+				continue;
+			}
+
+			if ( ! isset( $eligible[ $slot['id'] ] ) ) {
+				$eligible[ $slot['id'] ] = $this->get_eligible_product_ids( $slot['id'] );
+			}
+
+			if ( ! in_array( $product->get_id(), $eligible[ $slot['id'] ], true ) ) {
+				$error->add(
+					'glbbwc_not_eligible',
+					sprintf(
+						/* translators: %s: product name. */
+						__( '"%s" is no longer part of this bundle. Please refresh and pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
+						$product->get_name()
+					)
+				);
+				continue;
+			}
+
+			// One product may appear once per slot unless the slot allows repeats.
+			if ( ! $slot['repeat'] && ( $item['qty'] > 1 || isset( $seen[ $slot['id'] ][ $product->get_id() ] ) ) ) {
+				$error->add(
+					'glbbwc_no_repeat',
+					sprintf(
+						/* translators: 1: product name, 2: slot name. */
+						__( '"%1$s" can only be picked once from %2$s.', 'growthlab-bundle-builder-for-woocommerce' ),
+						$product->get_name(),
+						$slot['label']
+					)
+				);
+			}
+
+			$seen[ $slot['id'] ][ $product->get_id() ] = true;
+			$counts[ $slot['id'] ]                    += $item['qty'];
+
+			$unit = $this->resolve_unit( $product, $item, $error );
+
+			if ( ! $unit ) {
+				continue;
+			}
+
+			if ( ! $unit->is_in_stock() ) {
+				$error->add(
+					'glbbwc_out_of_stock',
+					sprintf(
+						/* translators: %s: product name. */
+						__( '"%s" just went out of stock. Please pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
+						GLBBWC_Selection::label( $item, false )
+					)
+				);
+				continue;
+			}
+
+			// Aggregate by stock owner: variations can share their parent's stock.
+			$owner = $unit->get_stock_managed_by_id();
+
+			if ( ! isset( $demand[ $owner ] ) ) {
+				$demand[ $owner ] = array(
+					'unit'  => $unit,
+					'label' => GLBBWC_Selection::label( $item, false ),
+					'qty'   => 0,
+				);
+			}
+
+			$demand[ $owner ]['qty'] += $item['qty'] * $quantity;
+		}
+
+		foreach ( $slots as $slot ) {
+			$picked = $counts[ $slot['id'] ];
+
+			if ( $picked < $slot['min'] ) {
+				$error->add( 'glbbwc_wrong_count', self::describe_shortfall( $slot, $picked ) );
+			} elseif ( $picked > $slot['max'] ) {
+				$error->add(
+					'glbbwc_wrong_count',
+					sprintf(
+						/* translators: 1: maximum number of items, 2: slot name. */
+						__( 'You can pick at most %1$d from %2$s.', 'growthlab-bundle-builder-for-woocommerce' ),
+						$slot['max'],
+						$slot['label']
+					)
+				);
+			}
+		}
+
+		if ( ! $error->has_errors() && GLBBWC_Selection::count( $items ) < 1 ) {
+			$error->add( 'glbbwc_empty', __( 'Please pick at least one item for this bundle.', 'growthlab-bundle-builder-for-woocommerce' ) );
+		}
+
+		foreach ( $demand as $row ) {
+			if ( ! $row['unit']->has_enough_stock( $row['qty'] ) ) {
+				$error->add(
+					'glbbwc_insufficient_stock',
+					sprintf(
+						/* translators: 1: product name, 2: quantity in stock. */
+						__( 'There is not enough stock of "%1$s" (%2$s available) for this many bundles.', 'growthlab-bundle-builder-for-woocommerce' ),
+						$row['label'],
+						wc_format_stock_quantity_for_display( (float) $row['unit']->get_stock_quantity(), $row['unit'] )
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * "Pick 2 more from Tops" — what a slot still needs.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $slot   Slot.
+	 * @param int   $picked Picks made so far.
+	 *
+	 * @return string
+	 */
+	public static function describe_shortfall( array $slot, $picked ) {
+		return sprintf(
+			/* translators: 1: number of items still needed, 2: slot name. */
+			__( 'Pick %1$d more from %2$s.', 'growthlab-bundle-builder-for-woocommerce' ),
+			max( 0, (int) $slot['min'] - (int) $picked ),
+			$slot['label']
+		);
+	}
+
+	/**
+	 * The purchasable unit behind an item: the product, or its chosen variation.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WC_Product $product Picked product.
+	 * @param array      $item    Normalised item.
+	 * @param WP_Error   $error   Error collector.
+	 *
+	 * @return WC_Product|null
+	 */
+	protected function resolve_unit( WC_Product $product, array $item, WP_Error $error ) {
+		if ( ! $product->is_type( 'variable' ) ) {
+			if ( $item['variation_id'] || ! $product->is_purchasable() ) {
+				$error->add(
+					'glbbwc_not_purchasable',
+					sprintf(
+						/* translators: %s: product name. */
+						__( '"%s" cannot be purchased right now. Please pick another item.', 'growthlab-bundle-builder-for-woocommerce' ),
+						$product->get_name()
+					)
+				);
+
+				return null;
+			}
+
+			return $product;
+		}
+
+		$variation = $item['variation_id'] ? wc_get_product( $item['variation_id'] ) : null;
+
+		if ( ! $variation instanceof WC_Product_Variation ) {
+			$error->add(
+				'glbbwc_missing_variation',
+				sprintf(
+					/* translators: %s: product name. */
+					__( 'Please choose options for "%s".', 'growthlab-bundle-builder-for-woocommerce' ),
+					$product->get_name()
+				)
+			);
+
+			return null;
+		}
+
+		if ( $variation->get_parent_id() !== $product->get_id() || 'publish' !== $variation->get_status() || ! $variation->is_purchasable() ) {
+			$error->add(
+				'glbbwc_invalid_variation',
+				sprintf(
+					/* translators: %s: product name. */
+					__( 'The option chosen for "%s" is no longer available. Please choose again.', 'growthlab-bundle-builder-for-woocommerce' ),
+					$product->get_name()
+				)
+			);
+
+			return null;
+		}
+
+		$attributes = GLBBWC_Selection::resolve_variation_attributes( $product, $variation, $item['attributes'] );
+
+		if ( is_wp_error( $attributes ) ) {
+			$error->add( $attributes->get_error_code(), $attributes->get_error_message() );
+
+			return null;
+		}
+
+		return $variation;
+	}
+
+	/**
+	 * Complete a validated selection: resolve every variation's attributes.
+	 *
+	 * "Any" attributes are filled from the shopper's choice and fixed ones
+	 * from the variation, so what is stored never depends on what was posted.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array[] $items Selection items.
+	 *
+	 * @return array[]
+	 */
+	public function prepare_items( array $items ) {
+		$prepared = array();
+
+		foreach ( GLBBWC_Selection::normalise_items( $items ) as $item ) {
+			$product   = wc_get_product( $item['product_id'] );
+			$variation = $item['variation_id'] ? wc_get_product( $item['variation_id'] ) : null;
+
+			if ( $product instanceof WC_Product && $variation instanceof WC_Product_Variation ) {
+				$attributes = GLBBWC_Selection::resolve_variation_attributes( $product, $variation, $item['attributes'] );
+
+				$item['attributes'] = is_wp_error( $attributes ) ? $variation->get_variation_attributes() : $attributes;
+			} else {
+				$item['attributes'] = array();
+			}
+
+			$prepared[] = $item;
+		}
+
+		return GLBBWC_Selection::normalise_items( $prepared );
 	}
 
 	/**
@@ -1319,7 +2012,9 @@ class GLBBWC_Bundle {
 			$product = new WC_Product_Simple();
 		}
 
-		$price  = wc_format_decimal( $this->get_price(), wc_get_price_decimals() );
+		// Dynamic pricing modes list at the lowest price a shopper can pay; the
+		// cart line is always repriced from the actual selection.
+		$price  = wc_format_decimal( $this->get_from_price(), wc_get_price_decimals() );
 		$post   = $this->get_post();
 		$parent = $post instanceof WP_Post ? $post : null;
 
