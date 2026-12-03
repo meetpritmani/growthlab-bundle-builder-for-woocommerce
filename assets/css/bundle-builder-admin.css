@@ -179,6 +179,7 @@
    ------------------------------------------------------------------------- */
 
 .glbbwc-slot__rules {
+	flex: 0 0 220px;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 10px 14px;

@@ -80,6 +80,43 @@ class GLBBWC_Block {
 				'render_callback' => array( $this, 'render' ),
 			)
 		);
+
+		$this->register_single_template();
+	}
+
+	/**
+	 * Give block themes a purpose-built bundle page template.
+	 *
+	 * Without one, a block theme falls back to its generic single-post template,
+	 * which prints post-only details such as "Written by … in …" above the
+	 * picker. A theme that ships its own `single-glbbwc_bundle.html` still wins,
+	 * and the template can be edited in the Site Editor like any other.
+	 *
+	 * Requires WordPress 6.7 (`register_block_template()`); older versions keep
+	 * the theme's single template, exactly as 1.2 did.
+	 *
+	 * @return void
+	 */
+	protected function register_single_template() {
+		if ( ! function_exists( 'register_block_template' ) ) {
+			return;
+		}
+
+		register_block_template(
+			'growthlab-bundle-builder-for-woocommerce//single-glbbwc_bundle',
+			array(
+				'title'       => __( 'Single Bundle', 'growthlab-bundle-builder-for-woocommerce' ),
+				'description' => __( 'Displays a GrowthLab bundle with its picker.', 'growthlab-bundle-builder-for-woocommerce' ),
+				'post_types'  => array( GLBBWC_Bundle::POST_TYPE ),
+				'content'     => '<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+<!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->
+<main class="wp-block-group"><!-- wp:post-title {"level":1} /-->
+<!-- wp:post-featured-image /-->
+<!-- wp:post-content {"layout":{"type":"constrained"}} /--></main>
+<!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->',
+			)
+		);
 	}
 
 	/**

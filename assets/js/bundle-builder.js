@@ -1118,7 +1118,8 @@
 			}
 
 			if ( totals.price ) {
-				totals.price.textContent = money( sums.price );
+				// A price that depends on the picks means nothing until something is picked.
+				totals.price.textContent = total > 0 || config.mode === 'fixed' ? money( sums.price ) : '—';
 			}
 
 			var showSaving = total > 0 && sums.saving > 0;

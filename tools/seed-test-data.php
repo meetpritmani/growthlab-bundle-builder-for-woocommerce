@@ -33,6 +33,17 @@ function glbbwc_seed_log( $message ) {
 }
 
 /**
+ * First administrator, used as the author of seeded content.
+ *
+ * @return int User ID.
+ */
+function glbbwc_seed_author() {
+	$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+
+	return $admins ? (int) $admins[0] : 0;
+}
+
+/**
  * Find or create a product category.
  *
  * @param string $name Name (the slug is `glb-{name}`).
@@ -272,6 +283,7 @@ function glbbwc_seed_bundle( $key, $title, $content, $mode, $price, $discount, a
 		'post_type'    => GLBBWC_Bundle::POST_TYPE,
 		'post_status'  => 'publish',
 		'post_title'   => $title,
+		'post_author'  => glbbwc_seed_author(),
 		'post_name'    => 'test-bundle-' . str_replace( '_', '-', $key ),
 		'post_content' => $content,
 		'post_excerpt' => $content,
@@ -331,6 +343,7 @@ function glbbwc_seed_page( $slug, $title, $content ) {
 	$postarr = array(
 		'post_type'    => 'page',
 		'post_status'  => 'publish',
+		'post_author'  => glbbwc_seed_author(),
 		'post_name'    => $slug,
 		'post_title'   => $title,
 		'post_content' => $content,

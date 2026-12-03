@@ -230,7 +230,7 @@ class GLBBWC_Admin {
 										value="<?php echo esc_attr( (string) $term->term_id ); ?>"
 										<?php selected( in_array( (int) $term->term_id, $shop, true ) ); ?>
 									>
-										<?php echo esc_html( $term->name ); ?>
+										<?php echo esc_html( self::term_label( $term ) ); ?>
 									</option>
 								<?php endforeach; ?>
 							</select>
@@ -322,6 +322,34 @@ class GLBBWC_Admin {
 			<button type="button" class="glbbwc-gallery__remove" aria-label="<?php esc_attr_e( 'Remove image', 'growthlab-bundle-builder-for-woocommerce' ); ?>">&times;</button>
 		</li>
 		<?php
+	}
+
+	/**
+	 * A category name with its parents, e.g. "Clothing › Accessories".
+	 *
+	 * Stores often have several categories sharing a name under different
+	 * parents; the path tells them apart in the slot and shop-category lists.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WP_Term $term Product category.
+	 *
+	 * @return string
+	 */
+	protected static function term_label( WP_Term $term ) {
+		$names = array();
+
+		foreach ( array_reverse( get_ancestors( $term->term_id, 'product_cat', 'taxonomy' ) ) as $ancestor_id ) {
+			$ancestor = get_term( $ancestor_id, 'product_cat' );
+
+			if ( $ancestor instanceof WP_Term ) {
+				$names[] = $ancestor->name;
+			}
+		}
+
+		$names[] = $term->name;
+
+		return implode( ' › ', $names );
 	}
 
 	/**
@@ -498,7 +526,7 @@ class GLBBWC_Admin {
 							value="<?php echo esc_attr( (string) $term->term_id ); ?>"
 							<?php selected( in_array( (int) $term->term_id, $selected, true ) ); ?>
 						>
-							<?php echo esc_html( sprintf( '%1$s (%2$d)', $term->name, (int) $term->count ) ); ?>
+							<?php echo esc_html( sprintf( '%1$s (%2$d)', self::term_label( $term ), (int) $term->count ) ); ?>
 						</option>
 					<?php endforeach; ?>
 				</select>

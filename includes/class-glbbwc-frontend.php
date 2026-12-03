@@ -901,7 +901,7 @@ class GLBBWC_Frontend {
 						</span>
 						<span class="glbbwc-bundle__total">
 							<span class="glbbwc-bundle__total-label"><?php esc_html_e( 'Bundle price', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
-							<span class="glbbwc-bundle__total-value"><?php echo wp_kses_post( $bundle->has_dynamic_price() ? wc_price( 0 ) : wc_price( $bundle->get_price() ) ); ?></span>
+							<span class="glbbwc-bundle__total-value"><?php echo $bundle->has_dynamic_price() ? '&mdash;' : wp_kses_post( wc_price( $bundle->get_price() ) ); ?></span>
 						</span>
 						<span class="glbbwc-bundle__saving" hidden>
 							<span class="glbbwc-bundle__total-label"><?php esc_html_e( 'You save', 'growthlab-bundle-builder-for-woocommerce' ); ?></span>
