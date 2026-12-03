@@ -19,6 +19,37 @@ Please report each issue with: severity (Critical / High / Medium / Low), URL, s
 
 ---
 
+## 0. Round 2 — fixed since the first test report (please re-test)
+
+**Re-run the seed first.** It now also creates product and variation images, a draft bundle and recommendation partners, and the bundle URLs have changed (see §1).
+
+| Bug | Fix | How to re-test |
+|---|---|---|
+| **BUG-01** Critical — bundle-only orders skipped shipping | A bundle line now needs shipping whenever any picked item does, and carries the picked items' combined weight. This was a 1.0-era bug: the bundle's cart product was virtual. | Empty the cart and add only a bundle. Both checkouts must show the shipping address and methods (this store offers Free shipping in India), and the order gets a shipping line. Verified by me with order #163 (1 shipping line). |
+| **BUG-02** High — BOGO discount spread over all lines | The rule's discount is now applied only to the lines whose units earned it. This was a 1.1-era bug. It needs WooCommerce 8.8+, which this store has. | Rule: Accessories, buy 2 get 1 free. Cart: Build Your Look bundle + Cap + Leather Belt + Socks 3-Pack. The Socks line goes ₹199 → ₹0; the bundle, Cap and Belt lines are untouched; the total discount is ₹199. |
+| **BUG-03** High — order #76 children above parent | Orders saved before 1.3.0 are re-sequenced when shown; nothing is rewritten in the database. New orders were already correct. | Open order #76: "Legacy 1.2.1 Bundle" first, then "↳ Legacy Tee Black", "↳ Legacy Tee White". The emails for old orders also list them in this order. |
+| **BUG-04** Medium — confirmation off-screen, mini cart stale | Success and error messages now appear **inside the sticky summary bar**, and keyboard focus moves to them. The header mini cart refreshes immediately. | Add any bundle with "Redirect to the cart page after successful addition" off. The message appears in the bar, and the mini cart reads "Number of items in the cart: 1" without reloading. |
+| **BUG-05** Medium — no guidance when no variation chosen | Under each variable product, the line above "Add to bundle" says what is missing ("Choose Size / Colour to add this item."), and the button is linked to it for screen readers. | Open any picker and look at Graphic Tee before choosing anything, then after choosing only a size. |
+| **BUG-06** Low — bundle quantity could exceed component stock | The quantity selector of a bundle line is capped by its picked items' stock, net of the rest of the cart: Store API `quantity_limits.maximum` in the block Cart and the input `max` in the classic cart. The server still refuses more. | Bundle with Hoodie M/Blue (stock 1): "+" is disabled at 1 in the block Cart. (I verified `quantity_limits.maximum` = 1 and that a Store API update to 2 is refused; not checked visually.) |
+| **BUG-07** Low — progress bar full while a slot was unmet | The bar now counts only picks towards each slot's minimum. | Build Your Look: pick 2 Tops and no Bottom. The bar is at ⅔, not full. |
+
+**Also changed from the UX notes:**
+- **Status line:** lists every unmet slot ("Pick 1 more from Tops. Pick 1 more from Bottoms.").
+- **Variable products in a no-repeat slot:** re-choosing the *same* variation disables "Add to bundle" with "Already in your bundle."; choosing a different one shows **Replace in bundle**.
+- **Tile images:** decorative (`alt=""`), so tile names no longer start with "Placeholder".
+- **Phone summary bar:** shorter. The "Regular total" and "Bundle price" labels are visually hidden below 600 px (screen readers still hear them); the struck-through amount and the price remain.
+- **Discount Rules screen:** shows category paths ("Clothing › Accessories").
+- **Bundle URLs:** now follow the titles. Old URLs redirect.
+- **Test data:** variation images (C1.2), "Frequently Bundled With" partners on Classic Tee (D1), and a draft bundle with its own test page (D5).
+
+**Not changed, by design:**
+- **Sold-out items:** sold-out *simple* products stay hidden, matching WooCommerce's usual catalogue behaviour and 1.2. Sold-out *variations* are shown disabled, so shoppers can see that a size exists but is sold out. Tell us if you want sold-out simple products shown disabled as well.
+- **Arrow keys onto a disabled radio:** this is native browser radio-group behaviour.
+
+**Not explained:** during my re-test run, nginx logged one `admin-ajax.php` request timing out at the PHP upstream (14:56 IST). It never reproduced across about ten further identical runs, each taking 4–6 s. Please note it if you see a picker request hang.
+
+---
+
 ## 1. Test data (after the seed)
 
 **Categories:** Tops, Bottoms, Accessories (slugs `glb-tops`, `glb-bottoms`, `glb-accessories`). WooCommerce's own sample "Clothing › Accessories" category also exists; it is a different category.
@@ -44,12 +75,17 @@ Please report each issue with: severity (Critical / High / Medium / Low), URL, s
 
 | ID | Bundle | URL | Pricing | Slots |
 |---|---|---|---|---|
-| 103 | Outfit Box — Any 3 for ₹999 | http://test.local/bundle/test-bundle-fixed/ | Fixed ₹999 | Tops 1, Bottoms 1, Accessories 1 |
-| 105 | Mix & Match — 15% Off | http://test.local/bundle/test-bundle-percent/ | 15% off | Tops 1–3 (**repeats allowed**), Bottoms 1, Accessories 0–2 (**optional**) |
-| 107 | Weekend Set — ₹200 Off | http://test.local/bundle/test-bundle-fixed-off/ | ₹200 off | Tops exactly 2, Bottoms 0–1 (**optional**), Accessories 1–2 (**repeats allowed**) |
-| 109 | Build Your Look — Sum of Items | http://test.local/bundle/test-bundle-sum/ | Sum of items | Tops 1–2, Bottoms 1, Accessories 0–1 (**optional**) |
+| 103 | Outfit Box — Any 3 for ₹999 | http://test.local/bundle/outfit-box-any-3-for-999/ | Fixed ₹999 | Tops 1, Bottoms 1, Accessories 1 |
+| 105 | Mix & Match — 15% Off | http://test.local/bundle/mix-match-15-off/ | 15% off | Tops 1–3 (**repeats allowed**), Bottoms 1, Accessories 0–2 (**optional**) |
+| 107 | Weekend Set — ₹200 Off | http://test.local/bundle/weekend-set-200-off/ | ₹200 off | Tops exactly 2, Bottoms 0–1 (**optional**), Accessories 1–2 (**repeats allowed**) |
+| 109 | Build Your Look — Sum of Items | http://test.local/bundle/build-your-look-sum-of-items/ | Sum of items | Tops 1–2, Bottoms 1, Accessories 0–1 (**optional**) |
 | 72 | Legacy 1.2.1 Bundle | http://test.local/bundle/legacy-1-2-1-bundle/ | Fixed ₹450 (created with 1.2.1) | Legacy Tees exactly 2 |
 | 74 | Legacy 1.0 Bundle | http://test.local/bundle/legacy-1-0-bundle/ | Fixed ₹199 (1.0 format, no slot data) | Legacy Tees exactly 1 |
+| 157 | Draft Bundle — Not For Sale | (draft; shown via http://test.local/draft-bundle-test/) | Fixed ₹1 | Tops 1. Must say "not currently available" and must not be purchasable. |
+
+**Images:** every seeded product has a generated, labelled image (blue = Tops, green = Bottoms, orange = Accessories). Every Graphic Tee and Hoodie variation has its own red or blue image showing its size, so image swaps are visible.
+
+**Frequently Bundled With:** Classic Tee (http://test.local/product/classic-tee/) recommends Slim Jeans and Cap.
 
 **Other:**
 - Coupon `TEST10`: 10% off.
@@ -90,7 +126,7 @@ Please report each issue with: severity (Critical / High / Medium / Low), URL, s
 ### 3.1 Variable products (main feature)
 - **Change:** variable products appear in slots. Each one shows Size and Colour as button-style radio choices plus an **Add to bundle** button.
 - **Tests:**
-  1. On http://test.local/bundle/test-bundle-percent/, choose Graphic Tee → Size **L**. **Red** must turn disabled (dashed, struck through) but stay visible. A screen reader should hear "Red (out of stock)".
+  1. On http://test.local/bundle/mix-match-15-off/, choose Graphic Tee → Size **L**. **Red** must turn disabled (dashed, struck through) but stay visible. A screen reader should hear "Red (out of stock)".
   2. Choose S → Blue. Stock reads "Only 2 left in stock". The tile image and price follow the variation (all seeded images are placeholders, so only the price visibly changes; Hoodie L shows ₹1,399).
   3. Add it. The picked variation is listed on the tile as "S / Blue". In a slot without repeats, choosing another variation and clicking Add **replaces** it.
   4. In a repeat slot (Tops on bundle 105), add M / Red twice. The quantity becomes 2, and **+** stops at the stock limit or the slot maximum.
@@ -197,6 +233,8 @@ Test at **360 px** wide (devtools device toolbar):
 - **Mini cart:** the mini-cart block has no explicit Edit link; the bundle name links to the edit view.
 - **"From" price:** a dynamic bundle's catalog "From" price refreshes when the bundle is saved or a component's stock changes. It does not refresh when a component's *price* changes.
 - **Stats:** refunds are not subtracted from revenue.
+- **BOGO allocation on old WooCommerce:** putting a BOGO discount on the exact items uses a WooCommerce 8.8+ filter. On 8.0–8.7 the total discount is correct but spread across lines, as in 1.2.
+- **Shipping class:** a bundle line ships with its picked items' combined weight but no shipping class, so per-class flat-rate costs of the picked items are not applied.
 - **No stock hold:** stock is not reserved while a shopper is picking; it is checked on add, in the cart and at checkout.
 
 ## 5. What I could not verify myself

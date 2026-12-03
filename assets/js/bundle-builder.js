@@ -197,6 +197,43 @@
 		}
 
 		/**
+		 * Move focus to the notice in the summary bar, so keyboard and
+		 * screen-reader users land on the result of what they just did.
+		 */
+		function focusNotices() {
+			if ( notices && notices.children.length ) {
+				notices.focus( { preventScroll: true } );
+			}
+		}
+
+		/**
+		 * Tell every kind of mini cart that the cart changed.
+		 *
+		 * The bundle is added through this plugin's endpoint rather than the
+		 * Store API, so nothing refreshes on its own. Each event is the one a
+		 * mini cart already listens for: the block mini cart (current and
+		 * pre-Interactivity versions) and classic cart fragments.
+		 *
+		 * @param {Object} data Add-to-cart response.
+		 */
+		function refreshMiniCarts( data ) {
+			try {
+				window.dispatchEvent( new CustomEvent( 'wc-blocks_store_sync_required', { detail: { type: 'from_@wordpress/data' } } ) );
+				document.body.dispatchEvent( new CustomEvent( 'wc-blocks_added_to_cart', { bubbles: true, cancelable: true, detail: { preserveCartData: false } } ) );
+
+				if ( window.wp && window.wp.data && window.wp.data.dispatch && window.wp.data.select && window.wp.data.select( 'wc/store/cart' ) ) {
+					window.wp.data.dispatch( 'wc/store/cart' ).invalidateResolutionForStore();
+				}
+
+				if ( window.jQuery && data.fragments ) {
+					window.jQuery( document.body ).trigger( 'added_to_cart', [ data.fragments, data.cartHash ] );
+				}
+			} catch ( e ) {
+				// A mini cart that cannot refresh shows the right count on the next page.
+			}
+		}
+
+		/**
 		 * Say something to screen-reader users without moving focus.
 		 *
 		 * @param {string} message Message.
@@ -611,8 +648,9 @@
 		 * @param {Object}      tile      Tile record.
 		 * @param {Object|null} variation Matched variation.
 		 * @param {boolean}     complete  Whether every attribute is chosen.
+		 * @param {Object}      chosen    Current choices.
 		 */
-		function showVariation( tile, variation, complete ) {
+		function showVariation( tile, variation, complete, chosen ) {
 			if ( tile.priceNode ) {
 				tile.priceNode.innerHTML = variation && variation.priceHtml ? variation.priceHtml : tile.originalPrice;
 			}
@@ -646,6 +684,17 @@
 					}
 				} else if ( complete ) {
 					text = i18n.unavailable || 'This combination is unavailable.';
+				} else {
+					// Say what is still missing, so a disabled button is never unexplained.
+					var missing = ( tile.product.attributes || [] )
+						.filter( function ( attribute ) {
+							return ! chosen[ attribute.key ];
+						} )
+						.map( function ( attribute ) {
+							return attribute.label;
+						} );
+
+					text = format( i18n.chooseFirst || 'Choose %s to add this item.', [ missing.join( ' / ' ) ] );
 				}
 
 				tile.stock.textContent = text;
@@ -922,20 +971,43 @@
 		}
 
 		/**
-		 * The first unmet rule, or null when the bundle is complete.
+		 * Every unmet rule, or null when the bundle is complete.
+		 *
+		 * Lists each slot still short ("Pick 1 more from Tops. Pick 1 more from
+		 * Bottoms."), not only the first, so nothing comes as a surprise.
 		 *
 		 * @return {string|null} Reason.
 		 */
 		function firstProblem() {
-			for ( var i = 0; i < slots.length; i++ ) {
-				var count = slotCount( slots[ i ] );
+			var problems = [];
 
-				if ( count < slots[ i ].min ) {
-					return format( i18n.shortfall || 'Pick %1$d more from %2$s.', [ slots[ i ].min - count, slots[ i ].label ] );
+			slots.forEach( function ( slot ) {
+				var count = slotCount( slot );
+
+				if ( count < slot.min ) {
+					problems.push( format( i18n.shortfall || 'Pick %1$d more from %2$s.', [ slot.min - count, slot.label ] ) );
 				}
+			} );
+
+			if ( problems.length ) {
+				return problems.join( ' ' );
 			}
 
 			return totalCount() < 1 ? i18n.emptyBundle || 'Pick at least one item.' : null;
+		}
+
+		/**
+		 * Picks that count toward the slot minimums.
+		 *
+		 * Extra picks in one slot never make up for a slot that is still short,
+		 * so the progress bar cannot read full while a rule is unmet.
+		 *
+		 * @return {number} Picks toward the required total.
+		 */
+		function requiredProgress() {
+			return slots.reduce( function ( carry, slot ) {
+				return carry + Math.min( slotCount( slot ), slot.min );
+			}, 0 );
 		}
 
 		/**
@@ -1069,13 +1141,23 @@
 						var variation = findVariation( tile, chosen );
 						var complete = Object.keys( chosen ).length === tile.fieldsets.length;
 
-						showVariation( tile, variation, complete );
+						showVariation( tile, variation, complete, chosen );
 
 						if ( tile.addButton ) {
 							// Without repeats, swapping a picked variation is always allowed.
 							var swapping = ! slot.repeat && isSelected;
+							var alreadyPicked = swapping && !! variation && mine.some( function ( item ) {
+								return item.variationId === variation.id && Object.keys( chosen ).every( function ( key ) {
+									return item.attributes[ key ] === chosen[ key ];
+								} );
+							} );
 
-							tile.addButton.disabled = ! variation || ! variation.inStock || ( ! swapping && ( full || ! hasStockForAnother( variation, tile.productId, variation.id ) ) );
+							tile.addButton.disabled = alreadyPicked || ! variation || ! variation.inStock || ( ! swapping && ( full || ! hasStockForAnother( variation, tile.productId, variation.id ) ) );
+							tile.addButton.textContent = swapping && ! alreadyPicked ? i18n.replaceInBundle || 'Replace in bundle' : i18n.addToBundle || 'Add to bundle';
+
+							if ( alreadyPicked && tile.stock ) {
+								tile.stock.textContent = i18n.alreadyPicked || 'Already in your bundle.';
+							}
 						}
 
 						tile.element.classList.toggle( 'is-disabled', full && ! isSelected );
@@ -1104,17 +1186,19 @@
 			var sums = computeTotals();
 			var goal = Math.max( 1, minTotal );
 			var items = serialise();
+			// With every slot optional, any single pick completes the bundle.
+			var done = minTotal > 0 ? requiredProgress() : Math.min( total, 1 );
 
 			if ( counter ) {
 				counter.textContent = describeProgress( total, minTotal, maxTotal );
 			}
 
 			if ( progress ) {
-				progress.setAttribute( 'aria-valuenow', String( Math.min( total, goal ) ) );
+				progress.setAttribute( 'aria-valuenow', String( done ) );
 			}
 
 			if ( progressFill ) {
-				progressFill.style.width = Math.min( 100, ( total / goal ) * 100 ) + '%';
+				progressFill.style.width = Math.min( 100, ( done / goal ) * 100 ) + '%';
 			}
 
 			if ( totals.price ) {
@@ -1303,16 +1387,20 @@
 								return;
 							}
 
+							refreshMiniCarts( data );
+
 							setNotices( [ data.message ], 'success', {
 								url: params.cartUrl,
 								label: i18n.viewCart
 							} );
 
 							reset();
+							focusNotices();
 						} else {
 							var messages = ( payload && payload.data && payload.data.messages ) || [ i18n.genericErr ];
 
 							setNotices( messages, 'error' );
+							focusNotices();
 						}
 					} )
 					.catch( function () {

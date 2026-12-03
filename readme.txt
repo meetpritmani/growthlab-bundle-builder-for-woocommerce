@@ -111,7 +111,7 @@ Use **Fixed bundle price** for "any 3 for ₹999" offers, where the price never 
 
 = How do bundle prices interact with BOGO rules and coupons? =
 
-The bundle price is worked out first, from the picked items and the pricing mode. BOGO / tiered rules never include bundle lines, so the two discounts cannot stack. Coupons the customer enters then apply to the bundle price like any other product, and tax is calculated on the discounted price.
+The bundle price is worked out first, from the picked items and the pricing mode. BOGO / tiered rules never include bundle lines, so the two discounts cannot stack, and a rule's discount is applied to the exact items that earned it. Coupons the customer enters then apply to the bundle price like any other product, and tax is calculated on the discounted price.
 
 = Can customers pick the same product twice? =
 
@@ -153,6 +153,10 @@ Yes. Quantity is respected and stock is validated against the total — two copi
 
 Not directly. The `glbbwc_cart_item_price` filter is the documented extension point for adding surcharge logic without modifying the plugin.
 
+= Do bundles need shipping? =
+
+Yes, whenever any picked item needs shipping. The bundle line carries the combined weight of its picked items for weight-based rates. Shipping classes of individual picked items are not applied to the bundle line.
+
 = Does it work with the Cart and Checkout blocks? =
 
 Yes. Bundle lines, their picked items, the saving, the Edit bundle link and their pricing work in both the classic shortcode cart and the block-based Cart and Checkout.
@@ -182,7 +186,11 @@ Yes. The plugin declares compatibility with HPOS (custom order tables), and the 
 * New: a Single Bundle template for block themes, so bundle pages no longer show post-only details such as the author line.
 * Improved: rebuilt, mobile-first picker with per-slot and overall progress, a compact sticky summary bar, a visible reason while Add to Cart is disabled, full keyboard support and screen-reader announcements. Works at 360px wide.
 * Improved: stock is now checked across every bundle in the cart, so two bundles can no longer both claim the last unit of a product.
-* Improved: a bundle's zero-priced item lines now sit directly beneath the bundle on the order.
+* Improved: a bundle's zero-priced item lines now sit directly beneath the bundle on the order, including on orders placed before 1.3.0.
+* Improved: a bundle line's quantity in the cart is limited to what the stock of its picked items allows.
+* Improved: the success message after adding a bundle now appears in the summary bar, keyboard focus moves to it, and the mini cart updates straight away.
+* Fixed: a cart holding only bundles skipped shipping, because the bundle's cart product was treated as virtual. Bundle lines now need shipping whenever a picked item does, and carry the picked items' weight.
+* Fixed: an automatic BOGO / tiered discount was spread across every cart line, bundle lines included. It now lands on the cheapest qualifying items it was earned on (WooCommerce 8.8 or newer).
 * Improved: category lists in the bundle editor show the parent category, so categories with the same name can be told apart.
 * Compatibility: tested with WordPress 7.2 and WooCommerce 11.3. Minimum PHP is now 7.4.
 * Existing bundles, carts and orders keep working unchanged; a one-time automatic upgrade records each existing bundle as "fixed price" with its exact pick count.

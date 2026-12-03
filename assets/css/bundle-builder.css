@@ -566,6 +566,22 @@ button.glbbwc-product__toggle:hover:not(:disabled) {
 	border-left: 4px solid var(--glbbwc-success);
 }
 
+/* Inside the sticky summary bar (1.3.0): no outer margin, and a visible
+   focus ring when focus is moved here after adding to the cart. */
+.glbbwc-bundle__bar .glbbwc-bundle__notices ul {
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+}
+
+.glbbwc-bundle__notices:focus {
+	outline: none;
+}
+
+.glbbwc-bundle__notices:focus-visible ul {
+	outline: 2px solid var(--glbbwc-accent);
+	outline-offset: 1px;
+}
+
 /* "View cart" follow-up, shown beneath the success message when the shopper
    stays on the picker instead of being sent to the cart.
 
@@ -717,6 +733,31 @@ button.glbbwc-product__toggle:hover:not(:disabled) {
 	border-left: 3px solid var(--wp--preset--color--contrast-3, #d8d8d8);
 	margin-top: 0.35em;
 	padding-left: 0.6em;
+}
+
+/* Phones: keep the summary bar short. The struck-through regular total and
+   the price explain themselves without their labels; "You save" keeps its. */
+@media (max-width: 599px) {
+	.glbbwc-bundle__regular .glbbwc-bundle__total-label,
+	.glbbwc-bundle__total .glbbwc-bundle__total-label {
+		border: 0;
+		clip: rect(1px, 1px, 1px, 1px);
+		clip-path: inset(50%);
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		width: 1px;
+	}
+
+	.glbbwc-bundle__totals {
+		gap: 0.1rem 0.6rem;
+	}
+
+	.glbbwc-bundle__bar .glbbwc-bundle__notices ul {
+		font-size: 0.875rem;
+	}
 }
 
 /* Wider screens

@@ -169,3 +169,26 @@ Both filters still fire: `glbbwc_validate_bundle_selection` (legacy arguments) a
 - **Coding standards:** `.phpcs.xml.dist` uses the WordPress standard (WPCS 3). It was run with the PHPCS bundled in the Plugin Check plugin; result: 0 errors, 0 warnings.
 - **Plugin Check:** on the built release, "No errors found". On the dev folder it only flags the dev files the zip leaves out.
 - **Local WP-CLI:** run from Local's site shell, or with Local's PHP 8.2 binary, its run-time `php.ini` and `mysqli.default_port=10005`.
+
+## 5. Round 2 — fixes after the first test report
+
+- **Shipping (BUG-01).** The backing product is virtual (true since 1.0), so a cart holding only bundles skipped shipping.
+  - `GLBBWC_Cart::apply_line_shipping()` sets each bundle line's **runtime** product object to non-virtual when any picked unit `needs_shipping()`, with the picks' combined weight. The stored product is never touched.
+  - It runs on `woocommerce_add_cart_item`, on `woocommerce_get_cart_item_from_session`, and in the price pass, which re-runs after an edit.
+  - No shipping class is set on the line (documented limitation).
+- **BOGO allocation (BUG-02).** A `fixed_cart` coupon is spread by WooCommerce across every line, because `is_valid_for_cart()` is true for every item.
+  - `calculate_discount()` now records which product IDs the discounted (cheapest) units belong to.
+  - `limit_coupon_items()` on `woocommerce_coupon_get_items_to_apply` (WooCommerce 8.8+) keeps only those lines.
+  - On older WooCommerce the total is right but spread, as before.
+- **Legacy order layout (BUG-03).** `GLBBWC_Order::group_legacy_children()` on `woocommerce_order_get_items` re-sequences items when read, but only for orders whose first bundle-related item is a child (the pre-1.3 layout). Children are attached to the next bundle line with the same bundle ID. Nothing is written back.
+- **Quantity cap (BUG-06).** `GLBBWC_Cart::get_line_max_quantity()` returns min over managed units of floor((stock − demand from other lines) / units per bundle), capped by the bundle's availability cap. It is applied through:
+  - `woocommerce_store_api_product_quantity_maximum` (block Cart);
+  - a runtime meta (`_glbbwc_line_max`) on the line's product object, read by `woocommerce_quantity_input_max` (classic cart).
+
+  The line is never capped below 1, so an over-limit line can still be reduced.
+- **Picker (BUG-04, BUG-05, BUG-07):**
+  - Notices live inside the sticky bar and take focus.
+  - Mini carts refresh via `wc-blocks_store_sync_required` (the WooCommerce 10+ iAPI cart store), `wc-blocks_added_to_cart`, `wp.data` invalidation and jQuery `added_to_cart`.
+  - Variable tiles explain what is missing.
+  - Progress = Σ min(slot picks, slot min) / Σ slot min.
+- **Test harness note.** Cookie jars must have unique names. curl writes the jar after a script's cleanup, and Windows reuses PIDs, which made one run inherit another's cart.

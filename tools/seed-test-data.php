@@ -159,6 +159,100 @@ function glbbwc_seed_product_object( $sku, $class_name ) {
 }
 
 /**
+ * Find or generate a labelled, solid-colour product image.
+ *
+ * Lets the tester see images change per variation without any real photos.
+ * Needs PHP's GD extension; returns 0 (no image) without it.
+ *
+ * @param string $key   Stable key.
+ * @param string $label Text drawn on the image.
+ * @param int[]  $rgb   Background colour.
+ * @return int Attachment ID, or 0.
+ */
+function glbbwc_seed_image( $key, $label, array $rgb ) {
+	$existing = get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'meta_key'       => '_glbbwc_seed_image', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'     => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		)
+	);
+
+	if ( $existing ) {
+		return (int) $existing[0];
+	}
+
+	if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+		return 0;
+	}
+
+	// Draw small, then scale up, so the built-in GD font is big enough to read.
+	$small = imagecreatetruecolor( 160, 160 );
+	imagefill( $small, 0, 0, imagecolorallocate( $small, $rgb[0], $rgb[1], $rgb[2] ) );
+	$white = imagecolorallocate( $small, 255, 255, 255 );
+	$lines = explode( "\n", wordwrap( $label, 18, "\n", true ) );
+	$top   = (int) ( ( 160 - count( $lines ) * 18 ) / 2 );
+
+	foreach ( $lines as $index => $line ) {
+		imagestring( $small, 5, (int) ( ( 160 - strlen( $line ) * 9 ) / 2 ), $top + $index * 18, $line, $white );
+	}
+
+	$image = imagecreatetruecolor( 640, 640 );
+	imagecopyresized( $image, $small, 0, 0, 0, 0, 640, 640, 160, 160 );
+
+	ob_start();
+	imagepng( $image );
+	$png = ob_get_clean();
+
+	imagedestroy( $small );
+	imagedestroy( $image );
+
+	$upload = wp_upload_bits( 'glbbwc-seed-' . sanitize_title( $key ) . '.png', null, $png );
+
+	if ( ! empty( $upload['error'] ) ) {
+		return 0;
+	}
+
+	$attachment_id = wp_insert_attachment(
+		array(
+			'post_mime_type' => 'image/png',
+			'post_title'     => $label,
+			'post_status'    => 'inherit',
+		),
+		$upload['file']
+	);
+
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+
+	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
+	update_post_meta( $attachment_id, '_glbbwc_seed_image', $key );
+
+	return (int) $attachment_id;
+}
+
+/**
+ * Background colour for a category's images.
+ *
+ * @param int $category Category ID.
+ * @return int[]
+ */
+function glbbwc_seed_colour( $category ) {
+	$term = get_term( $category, 'product_cat' );
+	$slug = $term instanceof WP_Term ? $term->slug : '';
+
+	$colours = array(
+		'glb-tops'        => array( 52, 92, 150 ),
+		'glb-bottoms'     => array( 46, 125, 50 ),
+		'glb-accessories' => array( 191, 110, 20 ),
+	);
+
+	return isset( $colours[ $slug ] ) ? $colours[ $slug ] : array( 90, 90, 90 );
+}
+
+/**
  * Create or reset a simple product.
  *
  * @param string   $sku      SKU.
@@ -171,6 +265,7 @@ function glbbwc_seed_product_object( $sku, $class_name ) {
 function glbbwc_seed_simple( $sku, $name, $price, $category, $stock ) {
 	$product = glbbwc_seed_product_object( $sku, 'WC_Product_Simple' );
 
+	$product->set_image_id( glbbwc_seed_image( $sku, $name, glbbwc_seed_colour( $category ) ) );
 	$product->set_name( $name );
 	$product->set_status( 'publish' );
 	$product->set_catalog_visibility( 'visible' );
@@ -220,6 +315,7 @@ function glbbwc_seed_variable( $sku, $name, $price, $category, array $size, arra
 		$attributes[] = $attribute;
 	}
 
+	$product->set_image_id( glbbwc_seed_image( $sku, $name, glbbwc_seed_colour( $category ) ) );
 	$product->set_name( $name );
 	$product->set_status( 'publish' );
 	$product->set_catalog_visibility( 'visible' );
@@ -238,6 +334,10 @@ function glbbwc_seed_variable( $sku, $name, $price, $category, array $size, arra
 			$settings      = isset( $overrides[ $key ] ) ? $overrides[ $key ] : array();
 			$stock         = isset( $settings['stock'] ) ? (int) $settings['stock'] : 10;
 
+			// Each variation gets its own image in its colour, so image swaps are visible.
+			$variation_rgb = 'red' === $colour_slug ? array( 183, 28, 28 ) : array( 21, 101, 192 );
+
+			$variation->set_image_id( glbbwc_seed_image( $variation_sku, $name . ' ' . strtoupper( $size_slug ) . ' ' . ucfirst( $colour_slug ), $variation_rgb ) );
 			$variation->set_parent_id( $product_id );
 			$variation->set_status( 'publish' );
 			$variation->set_attributes(
@@ -271,9 +371,10 @@ function glbbwc_seed_variable( $sku, $name, $price, $category, array $size, arra
  * @param float  $price    Fixed price (fixed mode).
  * @param float  $discount Percentage or amount (percent / fixed_off modes).
  * @param array  $slots    Slots: categories, min, max, repeat.
+ * @param string $status   Post status.
  * @return int Bundle ID.
  */
-function glbbwc_seed_bundle( $key, $title, $content, $mode, $price, $discount, array $slots ) {
+function glbbwc_seed_bundle( $key, $title, $content, $mode, $price, $discount, array $slots, $status = 'publish' ) {
 	$existing = get_posts(
 		array(
 			'post_type'      => GLBBWC_Bundle::POST_TYPE,
@@ -287,10 +388,11 @@ function glbbwc_seed_bundle( $key, $title, $content, $mode, $price, $discount, a
 
 	$postarr = array(
 		'post_type'    => GLBBWC_Bundle::POST_TYPE,
-		'post_status'  => 'publish',
+		'post_status'  => $status,
 		'post_title'   => $title,
 		'post_author'  => glbbwc_seed_author(),
-		'post_name'    => 'test-bundle-' . str_replace( '_', '-', $key ),
+		// Readable slugs, without the currency sign the titles contain.
+		'post_name'    => sanitize_title( str_replace( '₹', '', $title ) ),
 		'post_content' => $content,
 		'post_excerpt' => $content,
 	);
@@ -558,6 +660,30 @@ function glbbwc_seed_run() {
 		)
 	);
 
+	// A draft bundle: must never be purchasable (shown via a shortcode page below).
+	$draft_bundle = glbbwc_seed_bundle(
+		'draft',
+		'Draft Bundle — Not For Sale',
+		'A draft bundle. Its picker must not render and it must not be purchasable.',
+		GLBBWC_Bundle::PRICING_FIXED,
+		1,
+		0,
+		array(
+			array(
+				'categories' => array( $tops ),
+				'min'        => 1,
+				'max'        => 1,
+				'repeat'     => false,
+			),
+		),
+		'draft'
+	);
+	glbbwc_seed_log( sprintf( 'Draft bundle #%d', $draft_bundle ) );
+
+	// "Frequently Bundled With" partners on Classic Tee.
+	update_post_meta( wc_get_product_id_by_sku( 'GLB-TOP-1' ), GLBBWC_Recommendations::META_KEY, array( wc_get_product_id_by_sku( 'GLB-BOT-1' ), wc_get_product_id_by_sku( 'GLB-ACC-1' ) ) );
+	glbbwc_seed_log( 'Classic Tee recommends Slim Jeans and Cap: ' . get_permalink( wc_get_product_id_by_sku( 'GLB-TOP-1' ) ) );
+
 	foreach ( $bundles as $mode => $bundle_id ) {
 		glbbwc_seed_log( sprintf( 'Bundle #%d (%s): %s', $bundle_id, $mode, get_permalink( $bundle_id ) ) );
 	}
@@ -579,6 +705,22 @@ function glbbwc_seed_run() {
 		'Bundle Block Test',
 		sprintf( "<!-- wp:paragraph -->\n<p>Picker rendered by the GrowthLab Bundle block.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:glbbwc/bundle {\"bundleId\":%d} /-->", $bundles['fixed_off'] )
 	);
+
+	$draft_page = glbbwc_seed_page(
+		'draft-bundle-test',
+		'Draft Bundle Test',
+		sprintf(
+			'<!-- wp:paragraph -->
+<p>Shortcode for a draft bundle: it must say the bundle is not available.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:shortcode -->
+[glbbwc_bundle id="%d"]
+<!-- /wp:shortcode -->',
+			$draft_bundle
+		)
+	);
+	glbbwc_seed_log( 'Page: ' . get_permalink( $draft_page ) );
 
 	// The store's real cart and checkout use the blocks; these exercise the classic shortcodes.
 	$classic_cart     = glbbwc_seed_page( 'classic-cart-test', 'Classic Cart Test', '<!-- wp:shortcode -->[woocommerce_cart]<!-- /wp:shortcode -->' );

@@ -271,6 +271,10 @@ class GLBBWC_Frontend {
 					/* translators: %s: product name. */
 					'chooseOptions'   => __( 'Choose options for "%s" to add it.', 'growthlab-bundle-builder-for-woocommerce' ),
 					'addToBundle'     => __( 'Add to bundle', 'growthlab-bundle-builder-for-woocommerce' ),
+					'replaceInBundle' => __( 'Replace in bundle', 'growthlab-bundle-builder-for-woocommerce' ),
+					'alreadyPicked'   => __( 'Already in your bundle.', 'growthlab-bundle-builder-for-woocommerce' ),
+					/* translators: %s: option names still to choose, such as "Size / Colour". */
+					'chooseFirst'     => __( 'Choose %s to add this item.', 'growthlab-bundle-builder-for-woocommerce' ),
 					'remove'          => __( 'Remove', 'growthlab-bundle-builder-for-woocommerce' ),
 					/* translators: %s: item name. */
 					'removeItem'      => __( 'Remove %s', 'growthlab-bundle-builder-for-woocommerce' ),
@@ -878,10 +882,11 @@ class GLBBWC_Frontend {
 				</section>
 			<?php endforeach; ?>
 
-			<div class="glbbwc-bundle__notices" role="alert" aria-live="assertive"></div>
 			<div class="glbbwc-bundle__announcer screen-reader-text" aria-live="polite"></div>
 
 			<div class="glbbwc-bundle__bar">
+				<?php // Inside the sticky bar so success and error messages appear where the shopper just clicked. ?>
+				<div class="glbbwc-bundle__notices" role="alert" aria-live="assertive" tabindex="-1"></div>
 				<div class="glbbwc-bundle__status">
 					<div class="glbbwc-bundle__progress-wrap">
 						<span class="glbbwc-bundle__counter" id="<?php echo esc_attr( $uid . '-counter' ); ?>"><?php echo esc_html( $this->describe_progress( 0, $min_total, $max_total ) ); ?></span>
@@ -1016,9 +1021,9 @@ class GLBBWC_Frontend {
 							</fieldset>
 						<?php endforeach; ?>
 
-						<p class="glbbwc-product__stock" aria-live="polite"></p>
+						<p class="glbbwc-product__stock" id="<?php echo esc_attr( $tile_uid . '-stock' ); ?>" aria-live="polite"></p>
 
-						<button type="button" class="glbbwc-product__add button wp-element-button" disabled>
+						<button type="button" class="glbbwc-product__add button wp-element-button" aria-describedby="<?php echo esc_attr( $tile_uid . '-stock' ); ?>" disabled>
 							<?php esc_html_e( 'Add to bundle', 'growthlab-bundle-builder-for-woocommerce' ); ?>
 						</button>
 					</div>
@@ -1042,7 +1047,8 @@ class GLBBWC_Frontend {
 	protected function render_tile_summary( WC_Product $product ) {
 		?>
 		<span class="glbbwc-product__media">
-			<?php echo wp_kses_post( $product->get_image( 'woocommerce_thumbnail' ) ); ?>
+			<?php // Decorative: the name follows, so the image must not prefix it ("Placeholder Chinos"). ?>
+			<?php echo wp_kses_post( $product->get_image( 'woocommerce_thumbnail', array( 'alt' => '' ) ) ); ?>
 			<span class="glbbwc-product__check" aria-hidden="true"></span>
 		</span>
 		<span class="glbbwc-product__title"><?php echo esc_html( $product->get_name() ); ?></span>

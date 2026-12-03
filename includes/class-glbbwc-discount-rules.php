@@ -56,6 +56,29 @@ class GLBBWC_Discount_Rules {
 	protected $amounts = array();
 
 	/**
+	 * Product IDs each coupon may discount, computed for the current request.
+	 *
+	 * Restricting the coupon to the products whose units earned the discount
+	 * puts the whole amount on those lines. Without it, WooCommerce spreads a
+	 * fixed-cart coupon across every line — bundle lines included — which
+	 * skews line totals, bundle revenue and refunds.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @var array<string,int[]>
+	 */
+	protected $targets = array();
+
+	/**
+	 * Product IDs whose units the last calculate_discount() call discounted.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @var int[]
+	 */
+	protected $last_targets = array();
+
+	/**
 	 * Guards against re-entering totals calculation while applying a coupon.
 	 *
 	 * @var bool
@@ -84,6 +107,7 @@ class GLBBWC_Discount_Rules {
 		add_filter( 'woocommerce_cart_totals_coupon_label', array( $this, 'coupon_label' ), 10, 2 );
 		add_filter( 'woocommerce_cart_totals_coupon_html', array( $this, 'coupon_html' ), 10, 2 );
 		add_filter( 'woocommerce_coupon_message', array( $this, 'silence_coupon_message' ), 10, 3 );
+		add_filter( 'woocommerce_coupon_get_items_to_apply', array( $this, 'limit_coupon_items' ), 10, 2 );
 
 		if ( is_admin() ) {
 			add_action( 'admin_menu', array( $this, 'add_menu' ), 20 );
@@ -233,11 +257,14 @@ class GLBBWC_Discount_Rules {
 	 * @return float Discount amount, 0 when the rule does not match.
 	 */
 	public function calculate_discount( array $rule, $cart ) {
+		$this->last_targets = array();
+
 		if ( ! $rule['active'] || ! $cart instanceof WC_Cart ) {
 			return 0.0;
 		}
 
 		$prices = array();
+		$owners = array();
 
 		foreach ( $cart->get_cart() as $cart_item ) {
 			// Bundle lines are priced as a unit, so they never feed a BOGO set.
@@ -262,6 +289,7 @@ class GLBBWC_Discount_Rules {
 
 			for ( $i = 0; $i < $quantity; $i++ ) {
 				$prices[] = $price;
+				$owners[] = $product->get_id();
 			}
 		}
 
@@ -275,10 +303,17 @@ class GLBBWC_Discount_Rules {
 		$units = $sets * $rule['get'];
 
 		// Cheapest first: the customer never gets the expensive item free.
-		sort( $prices, SORT_NUMERIC );
+		asort( $prices, SORT_NUMERIC );
 
-		$discounted = array_slice( $prices, 0, $units );
+		$discounted = array_slice( $prices, 0, $units, true );
 		$amount     = array_sum( $discounted );
+
+		// Remember which products the discounted units belong to.
+		foreach ( array_keys( $discounted ) as $index ) {
+			$this->last_targets[] = $owners[ $index ];
+		}
+
+		$this->last_targets = array_values( array_unique( $this->last_targets ) );
 
 		if ( 'percent' === $rule['type'] ) {
 			$amount = $amount * ( $rule['percent'] / 100 );
@@ -329,7 +364,8 @@ class GLBBWC_Discount_Rules {
 			$applied = $cart->has_discount( $code );
 
 			if ( $amount > 0 ) {
-				$this->amounts[ $code ] = $amount;
+				$this->amounts[ $code ]                          = $amount;
+				$this->targets[ wc_format_coupon_code( $code ) ] = $this->last_targets;
 
 				if ( ! $applied ) {
 					$cart->apply_coupon( $code );
@@ -385,6 +421,49 @@ class GLBBWC_Discount_Rules {
 			'email_restrictions'          => array(),
 			'used_by'                     => array(),
 		);
+	}
+
+	/**
+	 * Apply a rule's coupon only to the lines whose units earned it.
+	 *
+	 * A fixed-cart coupon is otherwise spread across every line in proportion
+	 * to its price — bundle lines included — so a free pair of socks showed up
+	 * as a little off everything. Restricted to the target lines, the whole
+	 * amount lands on the cheapest qualifying items, as the rule promises, and
+	 * bundle line totals (and so bundle revenue and refunds) stay exact.
+	 *
+	 * Uses a WooCommerce 8.8+ filter; on older versions the discount total is
+	 * unchanged but spread across lines as before.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array     $items  Items the coupon would apply to.
+	 * @param WC_Coupon $coupon Coupon being applied.
+	 *
+	 * @return array
+	 */
+	public function limit_coupon_items( $items, $coupon ) {
+		if ( ! $coupon instanceof WC_Coupon || ! $this->get_rule_by_code( $coupon->get_code() ) ) {
+			return $items;
+		}
+
+		$code    = wc_format_coupon_code( $coupon->get_code() );
+		$targets = isset( $this->targets[ $code ] ) ? $this->targets[ $code ] : array();
+
+		if ( ! $targets ) {
+			return $items;
+		}
+
+		$limited = array_values(
+			array_filter(
+				(array) $items,
+				static function ( $item ) use ( $targets ) {
+					return isset( $item->product ) && $item->product instanceof WC_Product && in_array( $item->product->get_id(), $targets, true );
+				}
+			)
+		);
+
+		return $limited ? $limited : $items;
 	}
 
 	/**
@@ -563,7 +642,7 @@ class GLBBWC_Discount_Rules {
 							<?php $term = get_term( $rule['category'], 'product_cat' ); ?>
 							<tr>
 								<td><strong><?php echo esc_html( self::get_rule_title( $rule ) ); ?></strong></td>
-								<td><?php echo esc_html( $term instanceof WP_Term ? $term->name : '—' ); ?></td>
+								<td><?php echo esc_html( $term instanceof WP_Term ? GLBBWC_Admin::term_label( $term ) : '—' ); ?></td>
 								<td><?php echo esc_html( (string) $rule['buy'] ); ?></td>
 								<td><?php echo esc_html( (string) $rule['get'] ); ?></td>
 								<td>
@@ -620,7 +699,7 @@ class GLBBWC_Discount_Rules {
 									<option value=""><?php esc_html_e( '— Select —', 'growthlab-bundle-builder-for-woocommerce' ); ?></option>
 									<?php foreach ( $terms as $term ) : ?>
 										<option value="<?php echo esc_attr( (string) $term->term_id ); ?>">
-											<?php echo esc_html( sprintf( '%1$s (%2$d)', $term->name, (int) $term->count ) ); ?>
+											<?php echo esc_html( sprintf( '%1$s (%2$d)', GLBBWC_Admin::term_label( $term ), (int) $term->count ) ); ?>
 										</option>
 									<?php endforeach; ?>
 								</select>

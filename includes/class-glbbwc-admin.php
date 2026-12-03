@@ -336,7 +336,7 @@ class GLBBWC_Admin {
 	 *
 	 * @return string
 	 */
-	protected static function term_label( WP_Term $term ) {
+	public static function term_label( WP_Term $term ) {
 		$names = array();
 
 		foreach ( array_reverse( get_ancestors( $term->term_id, 'product_cat', 'taxonomy' ) ) as $ancestor_id ) {

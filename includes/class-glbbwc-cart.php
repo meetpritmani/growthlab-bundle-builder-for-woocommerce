@@ -60,6 +60,169 @@ class GLBBWC_Cart {
 		add_action( 'woocommerce_check_cart_items', array( $this, 'revalidate_cart' ) );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'block_unbuilt_bundles' ), 10, 6 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_block_cart_script' ) );
+
+		// Shipping and quantity limits follow the picked items, line by line.
+		add_filter( 'woocommerce_add_cart_item', array( $this, 'prepare_added_line' ), 20 );
+		add_filter( 'woocommerce_get_cart_item_from_session', array( $this, 'prepare_added_line' ), 20 );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'store_api_quantity_maximum' ), 10, 3 );
+		add_filter( 'woocommerce_quantity_input_max', array( $this, 'quantity_input_max' ), 10, 2 );
+	}
+
+	/**
+	 * Meta key, on the line's runtime product object only, holding its quantity cap.
+	 *
+	 * @since 1.3.0
+	 */
+	const LINE_MAX_META = '_glbbwc_line_max';
+
+	/**
+	 * Make a bundle line ship like the items in it.
+	 *
+	 * The bundle's backing product is virtual, so a cart holding only bundles
+	 * used to skip shipping entirely even though every pick is a physical
+	 * product. Each line's runtime product object (never the stored product)
+	 * becomes shippable when any pick needs shipping, and carries the picks'
+	 * combined weight so weight-based shipping rates see the real parcel.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $cart_item Cart item.
+	 *
+	 * @return void
+	 */
+	public static function apply_line_shipping( $cart_item ) {
+		if ( ! self::is_bundle_item( $cart_item ) || ! isset( $cart_item['data'] ) || ! $cart_item['data'] instanceof WC_Product ) {
+			return;
+		}
+
+		$needs_shipping = false;
+		$weight         = 0.0;
+
+		foreach ( GLBBWC_Selection::from_cart_item( $cart_item ) as $item ) {
+			$unit = wc_get_product( GLBBWC_Selection::unit_id( $item ) );
+
+			if ( $unit instanceof WC_Product && $unit->needs_shipping() ) {
+				$needs_shipping = true;
+				$weight        += (float) $unit->get_weight() * (int) $item['qty'];
+			}
+		}
+
+		$cart_item['data']->set_virtual( ! $needs_shipping );
+		$cart_item['data']->set_weight( $needs_shipping && $weight > 0 ? wc_format_decimal( $weight ) : '' );
+	}
+
+	/**
+	 * Prepare a bundle line as it enters the cart or is restored from the session.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $cart_item Cart item.
+	 *
+	 * @return array
+	 */
+	public function prepare_added_line( $cart_item ) {
+		self::apply_line_shipping( $cart_item );
+
+		return $cart_item;
+	}
+
+	/**
+	 * How many copies of a bundle line the stock still allows.
+	 *
+	 * Counts what the rest of the cart already needs, so two lines sharing a
+	 * product cannot each be raised to that product's full stock.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array  $cart_item     Cart item.
+	 * @param string $cart_item_key Cart item key.
+	 *
+	 * @return int|null Maximum, or null when nothing in the line limits it.
+	 */
+	public static function get_line_max_quantity( $cart_item, $cart_item_key ) {
+		$per_bundle = array();
+		$units      = array();
+
+		foreach ( GLBBWC_Selection::from_cart_item( $cart_item ) as $item ) {
+			$unit = wc_get_product( GLBBWC_Selection::unit_id( $item ) );
+
+			if ( ! $unit instanceof WC_Product || ! $unit->managing_stock() || $unit->backorders_allowed() ) {
+				continue;
+			}
+
+			$owner                = $unit->get_stock_managed_by_id();
+			$units[ $owner ]      = $unit;
+			$per_bundle[ $owner ] = ( isset( $per_bundle[ $owner ] ) ? $per_bundle[ $owner ] : 0 ) + (int) $item['qty'];
+		}
+
+		$max    = null;
+		$others = self::get_cart_demand( (string) $cart_item_key );
+
+		foreach ( $per_bundle as $owner => $needed ) {
+			$available = (int) $units[ $owner ]->get_stock_quantity() - ( isset( $others[ $owner ] ) ? $others[ $owner ]['qty'] : 0 );
+			$fits      = (int) floor( max( 0, $available ) / max( 1, $needed ) );
+			$max       = null === $max ? $fits : min( $max, $fits );
+		}
+
+		$bundle = GLBBWC_Bundle::get( (int) $cart_item['glbbwc_bundle_id'] );
+		$limit  = $bundle ? $bundle->get_stock_limit() : null;
+
+		if ( null !== $limit ) {
+			$max = null === $max ? $limit : min( $max, $limit );
+		}
+
+		return $max;
+	}
+
+	/**
+	 * Cap a bundle line's quantity selector in the block Cart.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param mixed      $value     Maximum quantity.
+	 * @param WC_Product $product   Product.
+	 * @param array|null $cart_item Cart item, when the limit is for a cart line.
+	 *
+	 * @return mixed
+	 */
+	public function store_api_quantity_maximum( $value, $product, $cart_item = null ) {
+		if ( ! is_array( $cart_item ) || ! self::is_bundle_item( $cart_item ) || empty( $cart_item['key'] ) ) {
+			return $value;
+		}
+
+		$max = self::get_line_max_quantity( $cart_item, $cart_item['key'] );
+
+		// At least 1, so a line that is already over the limit can still be reduced and kept.
+		return null === $max ? $value : min( (int) $value, max( 1, $max ) );
+	}
+
+	/**
+	 * Cap a bundle line's quantity input in the classic cart.
+	 *
+	 * The classic cart renders each line with that line's own runtime product
+	 * object, which set_bundle_prices() tags with the line's maximum.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param int|float  $max     Maximum quantity (-1 for none).
+	 * @param WC_Product $product Product.
+	 *
+	 * @return int|float
+	 */
+	public function quantity_input_max( $max, $product ) {
+		if ( ! $product instanceof WC_Product ) {
+			return $max;
+		}
+
+		$line_max = $product->get_meta( self::LINE_MAX_META, true );
+
+		if ( '' === $line_max || null === $line_max ) {
+			return $max;
+		}
+
+		$line_max = max( 1, (int) $line_max );
+
+		return ( $max < 0 || '' === $max ) ? $line_max : min( (int) $max, $line_max );
 	}
 
 	/**
@@ -197,9 +360,20 @@ class GLBBWC_Cart {
 			return;
 		}
 
-		foreach ( $cart->get_cart() as $cart_item ) {
+		foreach ( $cart->get_cart() as $cart_item_key => $cart_item ) {
 			if ( ! self::is_bundle_item( $cart_item ) || ! isset( $cart_item['data'] ) || ! $cart_item['data'] instanceof WC_Product ) {
 				continue;
+			}
+
+			// An edit can change what ships, so shipping is re-derived with the price.
+			self::apply_line_shipping( $cart_item );
+
+			$max = self::get_line_max_quantity( $cart_item, $cart_item_key );
+
+			if ( null === $max ) {
+				$cart_item['data']->delete_meta_data( self::LINE_MAX_META );
+			} else {
+				$cart_item['data']->update_meta_data( self::LINE_MAX_META, $max );
 			}
 
 			$prices = self::get_line_prices( $cart_item );

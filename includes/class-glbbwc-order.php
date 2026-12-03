@@ -94,6 +94,7 @@ class GLBBWC_Order {
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'flush_children_before_next_line' ), 1, 4 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'create_order_line_item' ), 10, 4 );
 		add_action( 'woocommerce_before_order_object_save', array( $this, 'flush_pending_children' ) );
+		add_filter( 'woocommerce_order_get_items', array( $this, 'group_legacy_children' ) );
 		add_filter( 'woocommerce_order_item_display_meta_key', array( $this, 'display_meta_key' ) );
 		add_filter( 'woocommerce_hidden_order_itemmeta', array( $this, 'hidden_item_meta' ) );
 		add_filter( 'woocommerce_order_item_name', array( $this, 'order_item_name' ), 10, 2 );
@@ -290,6 +291,73 @@ class GLBBWC_Order {
 		foreach ( $children as $child ) {
 			$order->add_item( $child );
 		}
+	}
+
+	/**
+	 * List the children of orders saved before 1.3.0 beneath their bundle line.
+	 *
+	 * Up to 1.2 the zero-priced children were added to the order before their
+	 * parent, so they were stored — and displayed — above it. The stored order
+	 * is left alone; the items are only re-sequenced when read, and only for
+	 * orders laid out that way (a child appears before any bundle line), so
+	 * orders written by 1.3.0 are returned untouched.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param WC_Order_Item[] $items Items, keyed by item ID.
+	 *
+	 * @return WC_Order_Item[]
+	 */
+	public function group_legacy_children( $items ) {
+		if ( ! is_array( $items ) || count( $items ) < 2 ) {
+			return $items;
+		}
+
+		$legacy = false;
+
+		foreach ( $items as $item ) {
+			if ( self::is_child_item( $item ) ) {
+				$legacy = true;
+				break;
+			}
+
+			if ( self::is_bundle_item( $item ) ) {
+				return $items;
+			}
+		}
+
+		if ( ! $legacy ) {
+			return $items;
+		}
+
+		$grouped = array();
+		$pending = array();
+
+		foreach ( $items as $item_id => $item ) {
+			if ( self::is_child_item( $item ) ) {
+				$pending[ $item_id ] = $item;
+				continue;
+			}
+
+			$grouped[ $item_id ] = $item;
+
+			if ( ! self::is_bundle_item( $item ) ) {
+				continue;
+			}
+
+			$bundle_id = (int) $item->get_meta( self::ITEM_META_BUNDLE_ID, true );
+
+			// In the legacy layout a bundle's children are the ones just before it.
+			foreach ( $pending as $child_id => $child ) {
+				if ( (int) $child->get_meta( self::ITEM_META_PARENT, true ) === $bundle_id ) {
+					$grouped[ $child_id ] = $child;
+					unset( $pending[ $child_id ] );
+				}
+			}
+		}
+
+		// Anything unmatched keeps its place at the end rather than disappearing.
+		return $grouped + $pending;
 	}
 
 	/**
