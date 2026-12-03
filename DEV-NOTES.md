@@ -200,3 +200,7 @@ Both filters still fire: `glbbwc_validate_bundle_selection` (legacy arguments) a
 - **Coupon order.** `GLBBWC_Discount_Rules::apply_rules_first()` on `woocommerce_coupon_sort` returns -1 for rule coupons, so they are computed before customer coupons (WooCommerce's defaults are 1–3 by type).
 - **Edit return.** The picker posts `document.referrer` as `return_url` on an edit. The server uses it only if `wp_validate_redirect()` accepts it **and** it resolves to the cart page or a page containing a cart shortcode or block. Otherwise it falls back to `wc_get_cart_url()`.
 - **Unavailable bundle product.** `block_unbuilt_bundles()` says "not currently available" for draft or inactive bundles instead of pointing at a picker that does not exist.
+## 7. Round 4 — after re-test 3 (clean)
+
+- `GLBBWC_Plugin::asset_version( $relative )` returns `GLBBWC_VERSION`, or with `SCRIPT_DEBUG` on, `GLBBWC_VERSION . '.' . filemtime()`. Every asset registration uses it.
+- In the desktop bar grid the notice is pinned to row 1 across both columns. Status, reason and submit move to rows 2–3. `:has( > .glbbwc-bundle__notices:empty )` collapses the empty row; browsers without `:has()` just show a small extra gap.

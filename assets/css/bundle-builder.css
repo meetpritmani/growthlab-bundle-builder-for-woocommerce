@@ -812,19 +812,38 @@ button.glbbwc-product__toggle:hover:not(:disabled) {
 		padding: 1rem;
 	}
 
-	.glbbwc-bundle__status {
-		grid-column: 1;
+	/* A notice gets its own full-width first row, so it never displaces the
+	   progress, totals and reason below it. */
+	.glbbwc-bundle__bar > .glbbwc-bundle__notices {
+		grid-column: 1 / -1;
+		grid-row: 1;
 	}
 
-	.glbbwc-bundle__reason {
+	.glbbwc-bundle__status {
 		grid-column: 1;
 		grid-row: 2;
 	}
 
+	.glbbwc-bundle__reason {
+		grid-column: 1;
+		grid-row: 3;
+	}
+
 	.glbbwc-bundle__submit {
 		grid-column: 2;
-		grid-row: 1 / span 2;
+		grid-row: 2 / span 2;
 		width: auto;
+	}
+
+	/* No empty first row (and its gap) while there is no notice. */
+	.glbbwc-bundle__bar:has( > .glbbwc-bundle__notices:empty ) {
+		grid-template-rows: 0 auto auto;
+		row-gap: 0;
+		column-gap: 1rem;
+	}
+
+	.glbbwc-bundle__bar:has( > .glbbwc-bundle__notices:empty ) .glbbwc-bundle__reason {
+		margin-top: 0.5rem;
 	}
 
 	.glbbwc-bundle__preview-slot {

@@ -68,7 +68,7 @@ class GLBBWC_Block {
 			self::EDITOR_SCRIPT,
 			GLBBWC_PLUGIN_URL . 'assets/js/bundle-block.js',
 			array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ),
-			GLBBWC_VERSION,
+			GLBBWC_Plugin::asset_version( 'assets/js/bundle-block.js' ),
 			true
 		);
 

@@ -147,14 +147,14 @@ class GLBBWC_Recommendations {
 			'glbbwc-recommendations',
 			GLBBWC_PLUGIN_URL . 'assets/css/bundle-recommendations.css',
 			array(),
-			GLBBWC_VERSION
+			GLBBWC_Plugin::asset_version( 'assets/css/bundle-recommendations.css' )
 		);
 
 		wp_register_script(
 			'glbbwc-recommendations',
 			GLBBWC_PLUGIN_URL . 'assets/js/bundle-recommendations.js',
 			array(),
-			GLBBWC_VERSION,
+			GLBBWC_Plugin::asset_version( 'assets/js/bundle-recommendations.js' ),
 			true
 		);
 

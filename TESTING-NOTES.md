@@ -19,6 +19,18 @@ Please report each issue with: severity (Critical / High / Medium / Low), URL, s
 
 ---
 
+## Round 4 — after re-test 3 (no bugs found)
+
+Two small follow-ups from the UX notes. An optional spot-check is enough:
+
+- **Desktop summary bar:** a notice now takes its own full-width row at the top of the bar, so the count, price and "Pick … more" reason stay in order beneath it. When it is dismissed, the bar returns to its normal height.
+- **Asset caching during development:** with `SCRIPT_DEBUG` on in wp-config.php, the plugin's CSS and JS are versioned by file modification time (`?ver=1.3.0.<timestamp>`), so a hard refresh is no longer needed after a code change. In production they stay `?ver=1.3.0`.
+
+Unchanged by design, unless Meet decides otherwise:
+- Sold-out simple products are hidden; sold-out variations are shown disabled.
+- Arrow keys skip a disabled (sold-out) option in a radio group; this is native browser behaviour.
+
+---
 ## Round 3 — fixed since the re-test report (please re-test)
 
 Re-run the seed first: the re-test orders used up low-stock variations such as Hoodie M/Blue.

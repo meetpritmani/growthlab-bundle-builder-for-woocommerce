@@ -102,7 +102,7 @@ class GLBBWC_Admin {
 			'glbbwc-admin',
 			GLBBWC_PLUGIN_URL . 'assets/css/bundle-builder-admin.css',
 			array(),
-			GLBBWC_VERSION
+			GLBBWC_Plugin::asset_version( 'assets/css/bundle-builder-admin.css' )
 		);
 
 		// The slot repeater only exists on the bundle editor, not the list table.
@@ -117,7 +117,7 @@ class GLBBWC_Admin {
 			'glbbwc-admin',
 			GLBBWC_PLUGIN_URL . 'assets/js/bundle-builder-admin.js',
 			array(),
-			GLBBWC_VERSION,
+			GLBBWC_Plugin::asset_version( 'assets/js/bundle-builder-admin.js' ),
 			true
 		);
 

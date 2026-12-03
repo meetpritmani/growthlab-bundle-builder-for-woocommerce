@@ -623,7 +623,7 @@ class GLBBWC_Cart {
 			'glbbwc-cart-blocks',
 			GLBBWC_PLUGIN_URL . 'assets/js/bundle-cart-blocks.js',
 			array( 'wc-blocks-checkout' ),
-			GLBBWC_VERSION,
+			GLBBWC_Plugin::asset_version( 'assets/js/bundle-cart-blocks.js' ),
 			true
 		);
 

@@ -130,6 +130,31 @@ final class GLBBWC_Plugin {
 	}
 
 	/**
+	 * Version string for a plugin asset.
+	 *
+	 * The plugin version in production, so browsers cache assets until the
+	 * next release. With SCRIPT_DEBUG on, the file's modification time, so a
+	 * changed file is never served stale while developing.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $relative Path relative to the plugin directory.
+	 *
+	 * @return string
+	 */
+	public static function asset_version( $relative ) {
+		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) {
+			$mtime = @filemtime( GLBBWC_PLUGIN_DIR . $relative ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A missing file just falls back to the plugin version.
+
+			if ( $mtime ) {
+				return GLBBWC_VERSION . '.' . $mtime;
+			}
+		}
+
+		return GLBBWC_VERSION;
+	}
+
+	/**
 	 * Render the "WooCommerce required" admin notice.
 	 *
 	 * @return void

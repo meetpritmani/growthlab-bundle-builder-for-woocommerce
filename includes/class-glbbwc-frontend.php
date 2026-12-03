@@ -218,7 +218,7 @@ class GLBBWC_Frontend {
 			'glbbwc-bundle-builder',
 			GLBBWC_PLUGIN_URL . 'assets/css/bundle-builder.css',
 			array(),
-			GLBBWC_VERSION
+			GLBBWC_Plugin::asset_version( 'assets/css/bundle-builder.css' )
 		);
 	}
 
@@ -232,7 +232,7 @@ class GLBBWC_Frontend {
 			'glbbwc-bundle-builder',
 			GLBBWC_PLUGIN_URL . 'assets/js/bundle-builder.js',
 			array(),
-			GLBBWC_VERSION,
+			GLBBWC_Plugin::asset_version( 'assets/js/bundle-builder.js' ),
 			true
 		);
 
