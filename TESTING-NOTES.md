@@ -26,8 +26,8 @@ Two small follow-ups from the UX notes. An optional spot-check is enough:
 - **Desktop summary bar:** a notice now takes its own full-width row at the top of the bar, so the count, price and "Pick … more" reason stay in order beneath it. When it is dismissed, the bar returns to its normal height.
 - **Asset caching during development:** with `SCRIPT_DEBUG` on in wp-config.php, the plugin's CSS and JS are versioned by file modification time (`?ver=1.3.0.<timestamp>`), so a hard refresh is no longer needed after a code change. In production they stay `?ver=1.3.0`.
 
-Unchanged by design, unless Meet decides otherwise:
-- Sold-out simple products are hidden; sold-out variations are shown disabled.
+Unchanged by design:
+- **Decided by Meet:** sold-out simple products stay hidden (as in 1.2 and WooCommerce's default); sold-out variations are shown disabled. Please don't report this again.
 - Arrow keys skip a disabled (sold-out) option in a radio group; this is native browser behaviour.
 
 ---
@@ -45,7 +45,7 @@ Re-run the seed first: the re-test orders used up low-stock variations such as H
 | UX — "Choose Size / Colour…" in success green | Shown in the neutral grey used for hints. | Any variable tile before choosing. |
 | UX — Store API message for the draft bundle's product | Logged in as an admin (who can buy drafts), the refusal now says "This bundle is not currently available." Logged out, WooCommerce's own "This item is not available for purchase." appears first. | Store API add of product #158. |
 
-**Still by design:** sold-out simple products are hidden while sold-out variations are shown disabled (see Round 2). Waiting on Meet's decision.
+**Still by design:** sold-out simple products are hidden while sold-out variations are shown disabled. **Decided by Meet:** keep it this way.
 
 ---
 ## 0. Round 2 — fixed since the first test report (please re-test)
@@ -72,7 +72,7 @@ Re-run the seed first: the re-test orders used up low-stock variations such as H
 - **Test data:** variation images (C1.2), "Frequently Bundled With" partners on Classic Tee (D1), and a draft bundle with its own test page (D5).
 
 **Not changed, by design:**
-- **Sold-out items:** sold-out *simple* products stay hidden, matching WooCommerce's usual catalogue behaviour and 1.2. Sold-out *variations* are shown disabled, so shoppers can see that a size exists but is sold out. Tell us if you want sold-out simple products shown disabled as well.
+- **Sold-out items:** sold-out *simple* products stay hidden, matching WooCommerce's usual catalogue behaviour and 1.2. Sold-out *variations* are shown disabled, so shoppers can see that a size exists but is sold out. **Decided by Meet:** keep this behaviour.
 - **Arrow keys onto a disabled radio:** this is native browser radio-group behaviour.
 
 **Not explained:** during my re-test run, nginx logged one `admin-ajax.php` request timing out at the PHP upstream (14:56 IST). It never reproduced across about ten further identical runs, each taking 4–6 s. Please note it if you see a picker request hang.
